@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>CoreJoint · Visitas GOP (v18)</title>
+<title>CoreJoint · Visitas GOP (v19)</title>
 <link rel="manifest" href="manifest-visitas.json">
 <meta name="theme-color" content="#C1622D">
 <link rel="apple-touch-icon" href="icon-192-visitas.png">
@@ -92,11 +92,16 @@
   </div>
 </div>
 
+<div id="NFP" style="display:none;position:fixed;top:52px;right:8px;left:8px;max-width:380px;margin-left:auto;background:var(--sf);border:1px solid var(--br);border-radius:12px;padding:14px;z-index:150;box-shadow:0 8px 30px rgba(0,0,0,.18)">
+  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><b style="font-family:'Syne',sans-serif">Notificações</b><button class="mx" onclick="nfToggle()" style="min-width:40px;min-height:40px">✕</button></div>
+  <div id="NFB"></div>
+</div>
 <div id="HD">
   <div class="hlog">CoreJoint · Visitas</div>
   <span class="hrtag gop" id="h-rtag">GOP</span>
   <span class="hbdg" id="h-badge" style="display:none">0</span>
-  <button class="hlg" style="margin-left:auto" onclick="doLogout()">Sair</button>
+  <button class="hlg" id="h-bell" style="margin-left:auto;min-height:36px;min-width:44px;font-size:1rem" onclick="nfToggle()" aria-label="Notificações">🔔</button>
+  <button class="hlg" onclick="doLogout()" style="min-height:36px">Sair</button>
 </div>
 
 <div id="NV">
@@ -1813,7 +1818,7 @@ async function doLogin(){
   }
 
   if(acessoBloqueado()){ registarBloqueio('login'); CU=null; err.textContent='Erro'; err.style.display='block'; kpClear(); return; }
-  el('LS').style.display='none'; el('HD').style.display='flex'; el('NV').style.display='block'; el('MN').style.display='block';
+  el('LS').style.display='none'; el('HD').style.display='flex'; el('NV').style.display='block'; el('MN').style.display='block'; try{nfSync();}catch(e){}
   const tag=el('h-rtag');
   tag.textContent = CU.role==='crop' ? ('CROP '+(CU.region==='norte'?'Norte':'Sul')) : GOP_NAMES[CU.gopId];
   tag.className = 'hrtag '+(CU.role==='crop' ? 'ops' : 'gop');
@@ -4593,7 +4598,7 @@ function apNext(){
 }
 // ─────────────────────────────────────────────────────────────────────────────
 
-function doLogout(){
+function doLogout(){ try{el('NFP').style.display='none';}catch(e){}
   CU=null; _loginGopId=null;
   el('LS').style.display='flex'; el('HD').style.display='none'; el('NV').style.display='none'; el('MN').style.display='none';
   el('l-pin').value='';
@@ -5347,6 +5352,7 @@ function applyTipoVisita(){
 async function startV(store, skipReset=false){
   // Garantir que a CROP nunca entra no formulário GOP — redirecionar para o formulário CROP
   if(CU && CU.role==='crop'){ await startCropV(store); return; }
+  nfVisitaInicio(store);
   // anterior termina primeiro — caso contrário, ao limpar o estado global a seguir,
   // essa gravação podia acabar a usar os dados da loja NOVA por engano.
   // Só grava se algo foi mesmo alterado (evita criar rascunhos vazios só por entrar
@@ -9071,6 +9077,58 @@ updateOnlineBanner();
 // ── Service Worker — apenas para permitir "Adicionar ao ecrã principal" ──
 // Nunca guarda nada em cache (network-only): a app vai sempre buscar a
 // versão mais recente publicada, nunca uma cópia antiga.
+
+// ═══ NOTIFICAÇÕES PUSH ═══
+const NF_VAPID='BG5ubrTh2xTqE9pQjSyjniYz2eNBmhBGYjK_b_QDidDBCOYQ3IRUCqFzeuNKWTZ2bj5amyBgKJp6ksXEH44R0ZM';
+const NF_ADMINS=['joao_martinho','cristina_gomes'];
+function nfQuem(){ if(!CU) return null; if(CU.role==='crop') return CU.region==='norte'?'crop_norte':'crop'; return CU.gopId; }
+function nfPerfil(){ if(!CU) return null; if(CU.role==='crop') return 'crop'; return NF_ADMINS.indexOf(CU.gopId)>=0?'admin':'gop'; }
+function nfB64(b){ const p='='.repeat((4-b.length%4)%4); const r=atob((b+p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from([...r].map(c=>c.charCodeAt(0))); }
+function nfAb(buf){ return btoa(String.fromCharCode(...new Uint8Array(buf))); }
+async function nfRpc(fn,args){ const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SK,Authorization:'Bearer '+SK,'Content-Type':'application/json'},body:JSON.stringify(args)}); if(!r.ok) throw new Error(fn+' '+r.status); const t=await r.text(); return t?JSON.parse(t):null; }
+async function nfCats(){ const r=await fetch(SB+'/rest/v1/cj_notif_categorias?ativo=eq.true&order=ordem',{headers:{apikey:SK,Authorization:'Bearer '+SK}}); return r.ok?r.json():[]; }
+async function nfSub(){ try{ const reg=await navigator.serviceWorker.getRegistration(); return reg?await reg.pushManager.getSubscription():null; }catch(e){return null;} }
+function nfSuportado(){ return 'serviceWorker' in navigator && 'PushManager' in window && 'Notification' in window; }
+function nfToggle(){ const p=el('NFP'); const abre=p.style.display==='none'; p.style.display=abre?'block':'none'; if(abre) nfRender(); }
+async function nfRender(){
+  const b=el('NFB'); if(!CU){ b.textContent=''; return; }
+  if(!nfSuportado()){
+    const ios=/iPhone|iPad/.test(navigator.userAgent);
+    b.innerHTML='<div class="al al-w">Este telemóvel/navegador não permite notificações aqui.'+(ios?' No iPhone: abre o link no Safari, toca em Partilhar → "Adicionar ao ecrã principal" e abre a app a partir do ícone (iOS 16.4 ou superior).':'')+'</div>'; return; }
+  const sub=await nfSub();
+  if(!sub||Notification.permission!=='granted'){
+    b.innerHTML='<p style="font-size:.84rem;color:var(--t2);margin-bottom:10px">Recebe avisos no telemóvel (NC, prazos, visitas, equipamentos).</p><button class="btn bp bf" style="min-height:48px;font-size:.95rem" onclick="nfAtivar()">🔔 Ativar notificações</button>'+(Notification.permission==='denied'?'<div class="al al-d" style="margin-top:10px">As notificações estão bloqueadas nas definições do navegador deste telemóvel. Desbloqueia-as para este site e volta a tentar.</div>':'');
+    return; }
+  let prefs={}; try{ prefs=(await nfRpc('cj_push_prefs_ler',{p_endpoint:sub.endpoint}))||{}; }catch(e){}
+  const perf=nfPerfil(); const cats=(await nfCats()).filter(c=>(c.perfis||[]).indexOf(perf)>=0);
+  b.innerHTML='<div class="al al-g" style="margin-bottom:8px">✓ Ativas neste telemóvel</div>'+cats.map(c=>'<label style="display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--br);min-height:48px"><input type="checkbox" style="width:22px;height:22px" '+(prefs[c.categoria]===false?'':'checked')+' onchange="nfPref(\''+c.categoria+'\',this.checked)"><span><b style="font-size:.84rem">'+c.titulo+'</b><br><span style="font-size:.72rem;color:var(--t2)">'+(c.descricao||'')+'</span></span></label>').join('')+'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn bs" style="flex:1;min-height:44px" onclick="nfTeste()">Enviar teste</button><button class="btn bs" style="flex:1;min-height:44px" onclick="nfDesativar()">Desativar</button></div>';
+}
+async function nfAtivar(){
+  try{
+    const perm=await Notification.requestPermission(); if(perm!=='granted'){ nfRender(); return; }
+    const reg=(await navigator.serviceWorker.getRegistration())||await navigator.serviceWorker.register('sw.js'); await navigator.serviceWorker.ready;
+    let sub=await reg.pushManager.getSubscription(); if(!sub) sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:nfB64(NF_VAPID)});
+    const j=sub.toJSON();
+    await nfRpc('cj_push_registar',{p_endpoint:sub.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_quem:nfQuem(),p_perfil:nfPerfil(),p_region:CU.region||null,p_prefs:null});
+    toast&&toast('Notificações ativas ✓','ok'); nfRender();
+  }catch(e){ el('NFB').innerHTML='<div class="al al-d">Não foi possível ativar: '+(e.message||e)+'</div>'; }
+}
+async function nfPref(cat,on){
+  const sub=await nfSub(); if(!sub) return; const j=sub.toJSON();
+  let prefs={}; try{ prefs=(await nfRpc('cj_push_prefs_ler',{p_endpoint:sub.endpoint}))||{}; }catch(e){}
+  prefs[cat]=!!on;
+  try{ await nfRpc('cj_push_registar',{p_endpoint:sub.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_quem:nfQuem(),p_perfil:nfPerfil(),p_region:CU.region||null,p_prefs:prefs}); }catch(e){}
+}
+async function nfTeste(){ const sub=await nfSub(); if(sub){ try{ await nfRpc('cj_notif_teste',{p_endpoint:sub.endpoint}); toast&&toast('Teste enviado — chega em ~1 minuto','ok'); }catch(e){} } }
+async function nfDesativar(){ const sub=await nfSub(); if(sub){ try{ await nfRpc('cj_push_remover',{p_endpoint:sub.endpoint}); }catch(e){} try{ await sub.unsubscribe(); }catch(e){} } nfRender(); }
+// Mantém a subscrição ligada ao utilizador atual (o mesmo telemóvel pode ser usado por outra pessoa)
+async function nfSync(){
+  if(!CU||!nfSuportado()||Notification.permission!=='granted') return;
+  const sub=await nfSub(); if(!sub) return; const j=sub.toJSON();
+  try{ await nfRpc('cj_push_registar',{p_endpoint:sub.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_quem:nfQuem(),p_perfil:nfPerfil(),p_region:CU.region||null,p_prefs:null}); }catch(e){}
+}
+function nfVisitaInicio(loja){ if(CU&&CU.role==='gop'&&loja){ nfRpc('cj_notif_visita_inicio',{p_loja:loja,p_quem:GOP_NAMES[CU.gopId]||CU.gopId,p_tipo:''}).catch(()=>{}); } }
+
 if('serviceWorker' in navigator){
   window.addEventListener('load', ()=>{
     navigator.serviceWorker.register('sw.js').catch(()=>{});
