@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>CoreJoint · Visitas GOP (v19)</title>
+<title>CoreJoint · Visitas GOP (v20)</title>
 <link rel="manifest" href="manifest-visitas.json">
 <meta name="theme-color" content="#C1622D">
 <link rel="apple-touch-icon" href="icon-192-visitas.png">
@@ -9080,7 +9080,7 @@ updateOnlineBanner();
 
 // ═══ NOTIFICAÇÕES PUSH ═══
 const NF_VAPID='BG5ubrTh2xTqE9pQjSyjniYz2eNBmhBGYjK_b_QDidDBCOYQ3IRUCqFzeuNKWTZ2bj5amyBgKJp6ksXEH44R0ZM';
-const NF_ADMINS=['joao_martinho','cristina_gomes'];
+const NF_ADMINS=[];
 function nfQuem(){ if(!CU) return null; if(CU.role==='crop') return CU.region==='norte'?'crop_norte':'crop'; return CU.gopId; }
 function nfPerfil(){ if(!CU) return null; if(CU.role==='crop') return 'crop'; return NF_ADMINS.indexOf(CU.gopId)>=0?'admin':'gop'; }
 function nfB64(b){ const p='='.repeat((4-b.length%4)%4); const r=atob((b+p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from([...r].map(c=>c.charCodeAt(0))); }

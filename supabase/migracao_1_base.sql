@@ -163,7 +163,7 @@ create index if not exists cj_notif_fila_pend on cj_notif_fila(id) where enviada
 create table if not exists cj_notif_config(chave text primary key, valor text not null);
 alter table cj_notif_config enable row level security;
 -- (as chaves VAPID e o segredo são inseridos à parte, ver notif_config.sql, não vão para o repositório)
-insert into cj_notif_config(chave,valor) values ('admins','joao_martinho,cristina_gomes') on conflict (chave) do nothing;
+insert into cj_notif_config(chave,valor) values ('admins','') on conflict (chave) do nothing;
 
 -- ===== ajudantes =====
 create or replace function cj_nome_loja(p text) returns text language sql immutable as $$ select initcap(replace(coalesce(p,''),'_',' ')) $$;
