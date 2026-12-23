@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>CoreJoint · Visitas GOP (v20)</title>
+<title>CoreJoint · Visitas GOP (v21)</title>
 <link rel="manifest" href="manifest-visitas.json">
 <meta name="theme-color" content="#C1622D">
 <link rel="apple-touch-icon" href="icon-192-visitas.png">
@@ -9099,7 +9099,8 @@ async function nfRender(){
   if(!sub||Notification.permission!=='granted'){
     b.innerHTML='<p style="font-size:.84rem;color:var(--t2);margin-bottom:10px">Recebe avisos no telemóvel (NC, prazos, visitas, equipamentos).</p><button class="btn bp bf" style="min-height:48px;font-size:.95rem" onclick="nfAtivar()">🔔 Ativar notificações</button>'+(Notification.permission==='denied'?'<div class="al al-d" style="margin-top:10px">As notificações estão bloqueadas nas definições do navegador deste telemóvel. Desbloqueia-as para este site e volta a tentar.</div>':'');
     return; }
-  let prefs={}; try{ prefs=(await nfRpc('cj_push_prefs_ler',{p_endpoint:sub.endpoint}))||{}; }catch(e){}
+  let prefs=null; try{ prefs=await nfRpc('cj_push_prefs_ler',{p_endpoint:sub.endpoint,p_quem:nfQuem()}); }catch(e){ prefs={}; }
+  if(prefs===null){ b.innerHTML='<p style="font-size:.84rem;color:var(--t2);margin-bottom:10px">Recebe avisos no telemóvel (NC, prazos, visitas, equipamentos).</p><button class="btn bp bf" style="min-height:48px;font-size:.95rem" onclick="nfAtivar()">🔔 Ativar notificações</button>'; return; }
   const perf=nfPerfil(); const cats=(await nfCats()).filter(c=>(c.perfis||[]).indexOf(perf)>=0);
   b.innerHTML='<div class="al al-g" style="margin-bottom:8px">✓ Ativas neste telemóvel</div>'+cats.map(c=>'<label style="display:flex;align-items:center;gap:10px;padding:10px 4px;border-bottom:1px solid var(--br);min-height:48px"><input type="checkbox" style="width:22px;height:22px" '+(prefs[c.categoria]===false?'':'checked')+' onchange="nfPref(\''+c.categoria+'\',this.checked)"><span><b style="font-size:.84rem">'+c.titulo+'</b><br><span style="font-size:.72rem;color:var(--t2)">'+(c.descricao||'')+'</span></span></label>').join('')+'<div style="display:flex;gap:8px;margin-top:12px"><button class="btn bs" style="flex:1;min-height:44px" onclick="nfTeste()">Enviar teste</button><button class="btn bs" style="flex:1;min-height:44px" onclick="nfDesativar()">Desativar</button></div>';
 }
@@ -9115,18 +9116,14 @@ async function nfAtivar(){
 }
 async function nfPref(cat,on){
   const sub=await nfSub(); if(!sub) return; const j=sub.toJSON();
-  let prefs={}; try{ prefs=(await nfRpc('cj_push_prefs_ler',{p_endpoint:sub.endpoint}))||{}; }catch(e){}
+  let prefs={}; try{ prefs=(await nfRpc('cj_push_prefs_ler',{p_endpoint:sub.endpoint,p_quem:nfQuem()}))||{}; }catch(e){}
   prefs[cat]=!!on;
   try{ await nfRpc('cj_push_registar',{p_endpoint:sub.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_quem:nfQuem(),p_perfil:nfPerfil(),p_region:CU.region||null,p_prefs:prefs}); }catch(e){}
 }
-async function nfTeste(){ const sub=await nfSub(); if(sub){ try{ await nfRpc('cj_notif_teste',{p_endpoint:sub.endpoint}); toast&&toast('Teste enviado — chega em ~1 minuto','ok'); }catch(e){} } }
-async function nfDesativar(){ const sub=await nfSub(); if(sub){ try{ await nfRpc('cj_push_remover',{p_endpoint:sub.endpoint}); }catch(e){} try{ await sub.unsubscribe(); }catch(e){} } nfRender(); }
+async function nfTeste(){ const sub=await nfSub(); if(sub){ try{ await nfRpc('cj_notif_teste',{p_endpoint:sub.endpoint,p_quem:nfQuem()}); toast&&toast('Teste enviado — chega em ~1 minuto','ok'); }catch(e){} } }
+async function nfDesativar(){ const sub=await nfSub(); if(sub){ try{ await nfRpc('cj_push_remover',{p_endpoint:sub.endpoint,p_quem:nfQuem()}); }catch(e){} } nfRender(); }
 // Mantém a subscrição ligada ao utilizador atual (o mesmo telemóvel pode ser usado por outra pessoa)
-async function nfSync(){
-  if(!CU||!nfSuportado()||Notification.permission!=='granted') return;
-  const sub=await nfSub(); if(!sub) return; const j=sub.toJSON();
-  try{ await nfRpc('cj_push_registar',{p_endpoint:sub.endpoint,p_p256dh:j.keys.p256dh,p_auth:j.keys.auth,p_quem:nfQuem(),p_perfil:nfPerfil(),p_region:CU.region||null,p_prefs:null}); }catch(e){}
-}
+async function nfSync(){ /* cada perfil ativa o seu; o mesmo telemóvel pode ter vários */ }
 function nfVisitaInicio(loja){ if(CU&&CU.role==='gop'&&loja){ nfRpc('cj_notif_visita_inicio',{p_loja:loja,p_quem:GOP_NAMES[CU.gopId]||CU.gopId,p_tipo:''}).catch(()=>{}); } }
 
 if('serviceWorker' in navigator){
