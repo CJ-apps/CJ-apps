@@ -36,6 +36,29 @@ body.nova .card{border-radius:16px}
 #BK{display:none;align-items:center;gap:12px;background:#b5572a;color:#fff;padding:2px 14px 18px}
 #BK button{flex:0 0 46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:1.3rem;cursor:pointer}
 #BK span{font-family:'Syne',sans-serif;font-weight:800;font-size:1.2rem}
+
+#CAPA{position:fixed;inset:0;z-index:9999;background:linear-gradient(170deg,#b5572a 0%,#cf7a45 100%);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#CAPA .cp-c1,#CAPA .cp-c2{position:absolute;border-radius:50%;background:rgba(255,255,255,.1)}
+#CAPA .cp-c1{width:340px;height:340px;top:-110px;right:-120px}
+#CAPA .cp-c2{width:220px;height:220px;top:26%;left:-90px;background:rgba(255,255,255,.07)}
+#CAPA .cp-t{position:absolute;left:0;right:0;top:0;height:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:0 24px;animation:cpIn .9s ease both}
+#CAPA .cp-t b{font-family:'Syne',sans-serif;font-weight:800;font-size:2.8rem;letter-spacing:-1.5px;line-height:1;text-shadow:0 4px 0 rgba(90,40,10,.3)}
+#CAPA .cp-t span{margin-top:12px;font-size:.78rem;letter-spacing:4px;text-transform:uppercase;color:#fbeee5}
+#CAPA .cp-s{position:absolute;left:-10%;right:-10%;top:50%;bottom:-2px;background:#FAF7F2;border-radius:50% 50% 0 0 / 70px 70px 0 0;display:flex;flex-direction:column;align-items:center;padding-top:64px;transition:top .6s cubic-bezier(.7,0,.3,1),border-radius .6s;box-shadow:0 -10px 30px rgba(90,40,10,.18)}
+#CAPA .cp-s.open{top:-2px;border-radius:0}
+#CAPA .cp-h{width:64px;height:64px;border-radius:50%;background:linear-gradient(180deg,#d9763a,#b5572a);box-shadow:0 5px 0 #8a3f19,0 10px 16px rgba(90,40,10,.3),inset 0 1px 0 rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;animation:cpUp 1.6s ease-in-out infinite}
+#CAPA .cp-h svg{width:28px;height:28px;stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
+#CAPA .cp-d{margin-top:18px;font-size:.85rem;color:var(--t2);letter-spacing:.5px;transition:opacity .3s}
+#CAPA.fade{opacity:0;transition:opacity .4s;pointer-events:none}
+@keyframes cpUp{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
+@keyframes cpIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
+@keyframes lsIn{from{opacity:0;transform:translateY(26px)}to{opacity:1;transform:none}}
+#LS.enter .logo,#LS.enter .logo-s,#LS.enter .lc{animation:lsIn .6s ease both}
+#LS.enter .logo-s{animation-delay:.1s}#LS.enter .lc{animation-delay:.22s}
+#LS .btn.bp{border-radius:16px;background:linear-gradient(180deg,#d9763a,#b5572a);box-shadow:0 5px 0 #8a3f19,0 10px 14px rgba(90,40,10,.25),inset 0 1px 0 rgba(255,255,255,.35)}
+#LS .btn.bp:active{transform:translateY(4px);box-shadow:0 1px 0 #8a3f19}
+#LS .btn.bs{border-radius:16px;box-shadow:0 5px 0 #d9cbb2,0 10px 14px rgba(90,60,30,.12)}
+#LS .lc{border-radius:24px;box-shadow:0 6px 0 #e0d2bb,0 14px 24px rgba(90,60,30,.14)}
 #s-home{background:#FAF7F2}
 body.nova #MN .card{border-radius:18px;box-shadow:0 4px 0 #e0d2bb,0 8px 14px rgba(90,60,30,.12)}
 body.nova #MN .sec.on>div[style*='border-radius'],body.nova #MN .sec.on>div>div[style*='border-radius']{box-shadow:0 4px 0 #e0d2bb,0 8px 14px rgba(90,60,30,.12)}
@@ -81,6 +104,10 @@ body.nova.home{background:#FAF7F2}
 <div id="err-bar"><span id="err-msg"></span><button onclick="location.reload()">Recarregar</button></div>
 <div id="offline-bar">📡 Sem ligação à internet — verifica a tua ligação. A app não funciona offline.</div>
 
+<div id="CAPA"><div class="cp-c1"></div><div class="cp-c2"></div>
+  <div class="cp-t"><b>CoreJoint</b><span>Visitas GOP · Bagga</span></div>
+  <div class="cp-s" id="cp-s"><div class="cp-h"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/><path d="M6 21l6-6 6 6" opacity=".55"/></svg></div><div class="cp-d" id="cp-d">Desliza para entrar</div></div>
+</div>
 <div id="LS">
   <div class="logo">CoreJoint</div>
   <div class="logo-s">Visitas GOP · Bagga</div>
@@ -4647,10 +4674,22 @@ async function apNext(){
 }
 // ─────────────────────────────────────────────────────────────────────────────
 
+
+function capaShow(){const c=el('CAPA');if(!c)return;c.classList.remove('fade');c.style.display='block';el('cp-s').classList.remove('open');el('cp-s').style.transform='';el('cp-d').style.opacity=1;el('LS').classList.remove('enter');}
+function capaOpen(){const c=el('CAPA'),sh=el('cp-s');if(!c||c._busy)return;c._busy=1;sh.style.transform='';el('cp-d').style.opacity=0;sh.classList.add('open');
+  setTimeout(()=>{el('LS').classList.add('enter');c.classList.add('fade');},650);
+  setTimeout(()=>{c.style.display='none';c._busy=0;},1100);}
+(function(){const c=document.getElementById('CAPA');if(!c)return;let y0=null,dy=0;
+  c.addEventListener('touchstart',e=>{y0=e.touches[0].clientY;dy=0;el('cp-s').style.transition='none';},{passive:true});
+  c.addEventListener('touchmove',e=>{if(y0==null)return;dy=Math.min(0,e.touches[0].clientY-y0);el('cp-s').style.transform='translateY('+dy+'px)';},{passive:true});
+  c.addEventListener('touchend',()=>{if(y0==null)return;const sh=el('cp-s');sh.style.transition='';y0=null;if(dy<-60){capaOpen();}else{sh.style.transform='';if(Math.abs(dy)<8)capaOpen();}});
+  c.addEventListener('click',e=>{if(!('ontouchstart' in window))capaOpen();});
+  c.addEventListener('wheel',e=>{if(e.deltaY>10)capaOpen();},{passive:true});
+})();
 function doLogout(){ try{el('NFP').style.display='none';}catch(e){}
   CU=null; _sessPin=''; document.body.classList.remove('nova','home'); try{el('BK').style.display='none';}catch(e){} _loginGopId=null;
   el('LS').style.display='flex'; el('HD').style.display='none'; el('NV').style.display='none'; el('MN').style.display='none';
-  el('l-pin').value='';
+  el('l-pin').value=''; try{capaShow();}catch(e){}
   // ── Limpeza defensiva: este dispositivo é partilhado entre vários GOPs durante os
   // testes. Mesmo já corrigido o reset ao trocar de loja, este logout garante que NENHUM
   // dado de uma visita (própria ou de outra pessoa) fica "pendurado" em memória à espera
