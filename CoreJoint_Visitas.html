@@ -1896,7 +1896,7 @@ async function doLogin(){
   }
 
   if(acessoBloqueado()){ registarBloqueio('login'); CU=null; err.textContent='Erro'; err.style.display='block'; kpClear(); return; }
-  el('LS').style.display='none'; el('HD').style.display='flex'; el('NV').style.display='block'; el('MN').style.display='block'; try{nfSync();}catch(e){}
+  try{el('CAPA').style.display='none';}catch(e){} el('LS').style.display='none'; el('HD').style.display='flex'; el('NV').style.display='block'; el('MN').style.display='block'; try{nfSync();}catch(e){}
   const tag=el('h-rtag');
   tag.textContent = CU.role==='crop' ? ('CROP '+(CU.region==='norte'?'Norte':'Sul')) : GOP_NAMES[CU.gopId];
   tag.className = 'hrtag '+(CU.role==='crop' ? 'ops' : 'gop');
