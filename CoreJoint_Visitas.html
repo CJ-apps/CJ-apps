@@ -20,30 +20,33 @@
 <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
 <style>
 /* ═══ NOVO VISUAL (v25): topo escuro, mosaicos, folha arredondada ═══ */
-body.nova{background:#2b2118}
+body.nova{background:#b5572a}
 body.nova #NV{display:none!important}
-body.nova #HD{background:#2b2118;border-bottom:0;box-shadow:none;height:56px}
+body.nova #HD{background:#b5572a;border-bottom:0;box-shadow:none;height:auto;flex-wrap:wrap;padding:10px 12px 4px;row-gap:8px}
+body.nova #HD .hrtag{order:5;flex:0 0 100%;text-align:center;font-size:.82rem;padding:6px 12px;margin:0 auto 4px;max-width:260px;background:rgba(255,255,255,.2);color:#fff;border-radius:99px}
+body.nova #HD .hlg{background:rgba(255,255,255,.18);border-color:rgba(255,255,255,.25);color:#fff}
+body.nova #HD .hlog{flex:1}
 body.nova .hlog{color:#fff;font-size:.95rem;white-space:nowrap}
 body.nova .hrtag{white-space:nowrap;font-size:.64rem;padding:3px 8px}
-body.nova #HD{padding:0 10px;gap:0}
+body.nova #HD{gap:6px}
 body.nova .hlg{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18);color:#fff}
 body.nova #MN{max-width:none;margin:0;width:100%;padding:20px max(16px,calc((100vw - 900px)/2)) 34px;border-radius:26px 26px 0 0;background:var(--bg);box-shadow:0 -8px 28px rgba(0,0,0,.22);min-height:70vh}
 body.nova.home #MN{display:none!important}
 body.nova .card{border-radius:16px}
-#BK{display:none;align-items:center;gap:12px;background:#2b2118;color:#fff;padding:2px 14px 18px}
+#BK{display:none;align-items:center;gap:12px;background:#b5572a;color:#fff;padding:2px 14px 18px}
 #BK button{flex:0 0 46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:1.3rem;cursor:pointer}
 #BK span{font-family:'Syne',sans-serif;font-weight:800;font-size:1.2rem}
-#s-home{background:#2b2118}
+#s-home{background:#c8703a}
 #s-home.on{display:flex;flex-direction:column;min-height:calc(100vh - 56px)}
 #hm-sheet{flex:1}
-#hm-hero{background:radial-gradient(120% 90% at 100% 0%,rgba(193,98,45,.38),transparent 60%),#2b2118;color:#fff;padding:6px max(18px,calc((100vw - 720px)/2)) 30px}
+#hm-hero{background:radial-gradient(120% 90% at 100% 0%,rgba(255,196,140,.35),transparent 60%),linear-gradient(180deg,#b5572a,#c8703a);color:#fff;padding:6px max(18px,calc((100vw - 720px)/2)) 30px}
 .hm-hi{font-family:'Syne',sans-serif;font-weight:800;font-size:1.7rem;line-height:1.1;margin-top:6px}
 .hm-sub{font-size:.82rem;color:#d9c7b0;margin:6px 0 20px}
 #hm-tiles{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
 @media(min-width:700px){#hm-tiles{grid-template-columns:repeat(4,1fr)}}
-.hm-t{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:20px;min-height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;font-family:inherit;font-size:.8rem;font-weight:600;cursor:pointer;padding:10px 4px;transition:transform .12s,background .12s}
+.hm-t{background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.28);border-radius:20px;min-height:104px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;color:#fff;font-family:inherit;font-size:.8rem;font-weight:600;cursor:pointer;padding:10px 4px;transition:transform .12s,background .12s}
 .hm-t:active{transform:scale(.96);background:rgba(193,98,45,.35)}
-.hm-t svg{width:32px;height:32px;stroke:#f2b48c;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
+.hm-t svg{width:32px;height:32px;stroke:#fff3e6;fill:none;stroke-width:1.7;stroke-linecap:round;stroke-linejoin:round}
 #hm-sheet{background:var(--bg);border-radius:26px 26px 0 0;padding:22px max(16px,calc((100vw - 720px)/2)) 40px;min-height:46vh;box-shadow:0 -8px 28px rgba(0,0,0,.22)}
 .hm-h{font-family:'Syne',sans-serif;font-weight:800;font-size:1.05rem;margin-bottom:12px}
 .hm-go{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:56px;border:0;border-radius:99px;background:var(--ac);color:#fff;font-family:'Syne',sans-serif;font-weight:800;font-size:1rem;letter-spacing:.3px;cursor:pointer;margin-bottom:18px;box-shadow:0 6px 16px rgba(193,98,45,.35)}
