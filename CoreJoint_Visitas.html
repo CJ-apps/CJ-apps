@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>CoreJoint · Visitas GOP (v22)</title>
+<title>CoreJoint · Visitas GOP (v23)</title>
 <link rel="manifest" href="manifest-visitas.json">
 <meta name="theme-color" content="#C1622D">
 <link rel="apple-touch-icon" href="icon-192-visitas.png">
@@ -1273,6 +1273,7 @@
     <div><div class="pt">🧩 Organização</div><div class="ps" id="org-sub">Lojas de cada GOP</div></div>
     <div id="org-acoes" style="display:flex;gap:8px"></div>
   </div>
+  <div id="org-extra"></div>
   <div id="org-ajuda" style="display:none" class="al al-i">Toca numa loja para a escolher e depois toca no GOP de destino. Quando acabares, toca em Guardar.</div>
   <div id="org-grid" style="display:flex;gap:12px;overflow-x:auto;padding:6px 2px 14px;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity"></div>
 </div>
@@ -1553,7 +1554,8 @@
 const SB='https://isdaegejkxgtzjcpzstr.supabase.co';
 const SK='eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImlzZGFlZ2Vqa3hndHpqY3B6c3RyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODA0MDMzNDMsImV4cCI6MjA5NTk3OTM0M30.M7WZQXo-okNFaYhqF3WMxIB0KO7MsM1OH-JnBPWQ54k';
 const GOP_NAMES={joao_martinho:'João Martinho',carina_paixao:'Carina Paixão',tiago_campos:'Tiago Campos',catia_peleve:'Cátia Pé-Leve',marisa_rodrigues:'Marisa Rodrigues',sandra_ferreira:'Sandra Ferreira',andre_gomes:'André Gomes',valter_norte:'Valter Costa',maria_joao:'Maria João Carvalho',cristina_gomes:'Cristina Gomes',liliana:'Liliana Constantino',catia_almeida:'Cátia Almeida'};
-const GOP_PINS={joao_martinho:'3028',carina_paixao:'5071',tiago_campos:'1005',catia_peleve:'8456',crop:'9000',marisa_rodrigues:'2847',sandra_ferreira:'3651',andre_gomes:'4729',valter_norte:'5183',maria_joao:'6394',crop_norte:'1000',cristina_gomes:'9353',liliana:'7884',catia_almeida:'3006'};
+// PINs e bloqueios vivem agora na base de dados (cj_gops); nada de PINs neste ficheiro.
+const GOP_LOCK={}; let _sessPin='';
 const GOP_STORES={joao_martinho:['alverca','malveira','belas','montelavar','cacem','sintra','tapada_merces','mem_martins','mafra_mh','mafra_mch'],cristina_gomes:['bombarral','peniche','caldas','ponte_sor','almeirim','torres_novas','santarem','rio_maior','torres_novas_mch','torres_vedras'],carina_paixao:['sesimbra','barreiro_mch','setubal','moita','palmela','alhos_vedros','quinta_conde','pinhal_novo','mdl_seixal'],tiago_campos:['beja_retail_mh','evora','beja_mch','estremoz','reguengos','grandola','carregado','porto_alto_i','s_magos','vf_xira','s_joao_talha'],catia_peleve:['loule_mh','silves','lagos','quarteira','vrs_antonio','olhao','faro','odiaxere','loule_mch','portimao_ii','sines'],liliana:['alto_lumiar','alta_lisboa','arroja','colombo','estoril','marechal_g_cos','loures','tires','carcavelos','defens_chaves'],marisa_rodrigues:['lamego','chaves','braganca','amarante','mirandela','ponte_lima','moncao','vizela','viana_castelo','marco_canav_ii','fafe'],sandra_ferreira:['esposende','norte_shopping','leca_balio','maia_mira_mh','maia_jard_mch','trofa','camara_lobos','machico','famalicao_r','braga','barcelos'],andre_gomes:['rio_tinto','ermesinde','maia_a_sant_mh','valongo','areosa','vila_conde','povoa_varzim','santo_tirso','paredes','penafiel'],valter_norte:['gaia','avintes','s_m_feira','oliveira_azeme','s_joao_madeira','fanzeres','valbom','s_felix_marinh','gulpilhares','vale_cambra','ovar_mch'],maria_joao:['figueira_foz','cantanhede','guarda','mangualde','coimbra','forum_coimbra','pombal','agueda','anadia','ilhavo'],catia_almeida:['tomar','ourem','nazare','abrantes','leiria','marinha_grande','porto_de_mos','fundao','lousa','castelo_branco']};
 // Identidades "isoladas": as visitas/alertas destas pessoas nunca se misturam com as dos GOPs
 // cujas lojas partilham — tal como já acontecia com a CROP, agora também com estagiários/exceções.
@@ -1710,7 +1712,8 @@ function showFaseRole(regiao){
   el('l-pin').value=''; kpClear();
 }
 
-function showFaseGopNome(){
+async function showFaseGopNome(){
+  await carregarOrganizacao();
   el('ls-fase-role').style.display='none';
   el('ls-fase-gop-nome').style.display='block';
   el('ls-fase-pin').style.display='none';
@@ -1754,11 +1757,7 @@ function showFasePin(idOrCrop){
   }
 }
 
-function getFailKey(id){ return 'cj_fails_'+id; }
-function getFails(id){ return parseInt(localStorage.getItem(getFailKey(id))||'0',10); }
-function setFails(id, n){ try{ localStorage.setItem(getFailKey(id), String(n)); }catch(e){} }
-function isLocked(id){ return getFails(id) >= 5; }
-function resetFails(id){ setFails(id, 0); }
+function isLocked(id){ return !!GOP_LOCK[id]; }
 
 // ── ENCERRAMENTO PARA CROP/GOPs (a partir de 01/12/2026) ──
 // Depois desta data só entram os perfis em ACESSO_APOS_CORTE. Nada é apagado.
@@ -1786,46 +1785,26 @@ function avisoCorte(){
 }
 setInterval(function(){ if(CU && acessoBloqueado()){ registarBloqueio('sessao aberta'); try{ alert('Erro'); }catch(e){} setTimeout(function(){location.reload();},400); } },60000);
 document.addEventListener('DOMContentLoaded',avisoCorte);
+document.addEventListener('DOMContentLoaded',()=>{ try{ carregarOrganizacao(); }catch(e){} });
 
 async function doLogin(){
   const pin=val('l-pin'),err=el('l-err');err.style.display='none';
+  const falha=(t)=>{ err.textContent=t; err.style.display='block'; kpClear(); };
+  if(!_loginGopId){ falha('Selecione o seu perfil.'); return; }
+  if(!/^\d{4}$/.test(pin)){ falha('Introduz os 4 dígitos.'); return; }
+  let res=null;
+  try{ res=await fetch(SB+'/rest/v1/rpc/cj_login',{method:'POST',headers:{apikey:SK,Authorization:'Bearer '+SK,'Content-Type':'application/json'},body:JSON.stringify({p_id:_loginGopId,p_pin:pin})}).then(x=>x.json()); }catch(e){}
+  if(!res||res.ok===undefined){ falha('Sem ligação. Tenta outra vez.'); return; }
+  if(!res.ok){ if(res.bloqueado) GOP_LOCK[_loginGopId]=true; falha(res.erro||'PIN incorreto.'); return; }
   await carregarOrganizacao();
-
-  if(_loginGopId==='crop' || _loginGopId==='crop_norte'){
-    // Determinar a região pelo loginGopId (já foi seleccionada pelo utilizador)
-    const regiao = _loginGopId==='crop_norte' ? 'norte' : 'sul';
-    const pinCorreto = regiao==='norte' ? getPin('crop_norte') : getPin('crop');
-    if(pin!==pinCorreto){
-      err.textContent='PIN incorreto.';
-      err.style.display='block'; kpClear(); return;
-    }
-    CU={role:'crop', gopId:null, store:null, region:regiao};
-    STORES = [...new Set(gopsDeRegiao(regiao).flatMap(g=>GOP_STORES[g]))];
-  } else if(_loginGopId && GOP_NAMES[_loginGopId]){
-    // O PIN da CROP da mesma região desbloqueia/entra como qualquer GOP dessa região
-    const regiaoGop = gopRegion(_loginGopId);
-    const pinMasterRegiao = regiaoGop==='norte' ? getPin('crop_norte') : getPin('crop');
-    if(pin===pinMasterRegiao){
-      // Verificar que o PIN master corresponde à região do GOP seleccionado
-      resetFails(_loginGopId);
-      CU={role:'gop', gopId:_loginGopId, store:null, region:gopRegion(_loginGopId), _master:true};
-      STORES = GOP_STORES[_loginGopId];
-    } else {
-      if(isLocked(_loginGopId)){
-        err.textContent='Perfil bloqueado. Peça à CROP para desbloquear.'; err.style.display='block'; kpClear(); return;
-      }
-      if(pin!==getPin(_loginGopId)){
-        setFails(_loginGopId, getFails(_loginGopId)+1);
-        const restantes = 5-getFails(_loginGopId);
-        err.textContent = restantes>0 ? 'PIN incorreto. Tentativas restantes: '+restantes : 'Perfil bloqueado. Peça à CROP para desbloquear.';
-        err.style.display='block'; kpClear(); return;
-      }
-      resetFails(_loginGopId);
-      CU={role:'gop', gopId:_loginGopId, store:null, region:gopRegion(_loginGopId)};
-      STORES = GOP_STORES[_loginGopId];
-    }
+  if(res.role==='crop'){
+    CU={role:'crop', gopId:null, store:null, region:res.regiao, cropId:_loginGopId};
+    _sessPin=pin;
+    STORES = [...new Set(gopsDeRegiao(res.regiao).flatMap(g=>GOP_STORES[g]))];
   } else {
-    err.textContent='Selecione o seu perfil.'; err.style.display='block'; return;
+    CU={role:'gop', gopId:_loginGopId, store:null, region:res.regiao};
+    if(res.master) CU._master=true;
+    STORES = GOP_STORES[_loginGopId]||[];
   }
 
   if(acessoBloqueado()){ registarBloqueio('login'); CU=null; err.textContent='Erro'; err.style.display='block'; kpClear(); return; }
@@ -4538,7 +4517,6 @@ async function exportarCompletoEstruturado_OLD(){
 // ── Alterar PIN ──────────────────────────────────────────────────────────────
 // PINs personalizados ficam em localStorage sob a chave 'cj_pin_<gopId>'.
 // Se não existir, usa o PIN padrão de GOP_PINS.
-function getPin(gopId){ return localStorage.getItem('cj_pin_'+gopId) || GOP_PINS[gopId]; }
 
 let _apStep = 0;      // 0=código atual  1=novo código  2=confirmar novo
 let _apPins = ['','',''];
@@ -4579,7 +4557,7 @@ function apClear(){
   for(let i=0;i<4;i++){ const d=el('apd'+i); if(d) d.classList.remove('filled'); }
 }
 
-function apNext(){
+async function apNext(){
   const err=el('apin-err');
   err.style.display='none'; err.textContent='';
 
@@ -4589,10 +4567,6 @@ function apNext(){
 
   if(_apStep===0){
     // Verificar código atual
-    if(_apPins[0]!==getPin(_loginGopId)){
-      err.textContent='Código atual incorreto.'; err.style.display='block';
-      apClear(); return;
-    }
     _apStep=1; _apRefresh();
   } else if(_apStep===1){
     _apStep=2; _apRefresh();
@@ -4602,7 +4576,9 @@ function apNext(){
       err.textContent='Os códigos novos não coincidem. Tenta novamente.';
       err.style.display='block'; apClear(); return;
     }
-    localStorage.setItem('cj_pin_'+_loginGopId, _apPins[1]);
+    let rs=null;
+    try{ rs=await fetch(SB+'/rest/v1/rpc/cj_pin_alterar',{method:'POST',headers:{apikey:SK,Authorization:'Bearer '+SK,'Content-Type':'application/json'},body:JSON.stringify({p_id:_loginGopId,p_atual:_apPins[0],p_novo:_apPins[1]})}).then(x=>x.json()); }catch(e){}
+    if(!rs||!rs.ok){ err.textContent=(rs&&rs.erro)||'Sem ligação. Tenta outra vez.'; err.style.display='block'; _apStep=0; _apPins=['','','']; _apRefresh(); return; }
     closeM('m-alterar-pin');
     toast('Código alterado! ✅');
   }
@@ -4610,7 +4586,7 @@ function apNext(){
 // ─────────────────────────────────────────────────────────────────────────────
 
 function doLogout(){ try{el('NFP').style.display='none';}catch(e){}
-  CU=null; _loginGopId=null;
+  CU=null; _sessPin=''; _loginGopId=null;
   el('LS').style.display='flex'; el('HD').style.display='none'; el('NV').style.display='none'; el('MN').style.display='none';
   el('l-pin').value='';
   // ── Limpeza defensiva: este dispositivo é partilhado entre vários GOPs durante os
@@ -9092,19 +9068,27 @@ updateOnlineBanner();
 // ═══ ORGANIZAÇÃO: lojas de cada GOP (guardadas na base de dados) ═══
 async function carregarOrganizacao(){
   try{
+    const gs=await fetch(SB+'/rest/v1/cj_gops?select=id,nome,regiao,papel,bloqueado&ativo=eq.true&order=criado_em,id',{headers:{apikey:SK,Authorization:'Bearer '+SK}}).then(x=>x.ok?x.json():null);
+    if(gs&&gs.length){
+      const ativos={};
+      gs.forEach(o=>{ if(o.papel!=='gop') return; ativos[o.id]=1; GOP_NAMES[o.id]=o.nome; GOP_REGION[o.id]=o.regiao; if(!GOP_STORES[o.id]) GOP_STORES[o.id]=[]; GOP_LOCK[o.id]=!!o.bloqueado; });
+      Object.keys(GOP_NAMES).forEach(id=>{ if(!ativos[id]){ delete GOP_NAMES[id]; delete GOP_REGION[id]; delete GOP_STORES[id]; delete GOP_LOCK[id]; } });
+    }
+  }catch(e){}
+  try{
     const rows=await fetch(SB+'/rest/v1/cj_lojas_gop?select=loja,gop_id',{headers:{apikey:SK,Authorization:'Bearer '+SK}}).then(x=>x.ok?x.json():null);
     if(!rows||!rows.length) return false;
     const novo={}; rows.forEach(o=>{ (novo[o.gop_id]=novo[o.gop_id]||[]).push(o.loja); });
     let mudou=false;
     Object.keys(GOP_STORES).forEach(g=>{
-      if(!novo[g]) return; // sem dados na base: mantém a lista de origem
-      const ordenado=GOP_STORES[g].filter(l=>novo[g].indexOf(l)>=0).concat(novo[g].filter(l=>GOP_STORES[g].indexOf(l)<0));
+      const nv=novo[g]||[];
+      const ordenado=GOP_STORES[g].filter(l=>nv.indexOf(l)>=0).concat(nv.filter(l=>GOP_STORES[g].indexOf(l)<0));
       if(ordenado.join()!==GOP_STORES[g].join()){ GOP_STORES[g].length=0; ordenado.forEach(l=>GOP_STORES[g].push(l)); mudou=true; }
     });
     return mudou;
   }catch(e){ return false; }
 }
-let _org={edit:false,sel:null,mapa:{},orig:{}};
+let _org={edit:false,sel:null,mapa:{},orig:{},novo:false,aviso:'',confPin:null};
 function _orgLeitura(){ const m={}; gopsDeRegiao(cropRegion()).forEach(g=>(GOP_STORES[g]||[]).forEach(l=>m[l]=g)); return m; }
 async function rOrganizacao(){
   if(!CU||CU.role!=='crop') return;
@@ -9113,50 +9097,81 @@ async function rOrganizacao(){
   _orgRender();
 }
 function _orgAlteradas(){ return Object.keys(_org.mapa).filter(l=>_org.mapa[l]!==_org.orig[l]); }
+async function _orgRpc(fn,args){
+  load('A guardar…');
+  try{ return await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SK,Authorization:'Bearer '+SK,'Content-Type':'application/json'},body:JSON.stringify({p_crop:CU.cropId,p_pin:_sessPin,...args})}).then(x=>x.json()); }
+  catch(e){ return {ok:false,erro:'Sem ligação — tenta outra vez'}; }
+  finally{ uload(); }
+}
 function _orgRender(){
   const gops=gopsDeRegiao(cropRegion());
   const alt=_orgAlteradas();
   el('org-sub').textContent='Região '+(cropRegion()==='norte'?'Norte':'Sul')+' · '+Object.keys(_org.mapa).length+' lojas · '+gops.length+' GOPs';
   el('org-ajuda').style.display=_org.edit?'flex':'none';
   el('org-acoes').innerHTML=_org.edit
-    ? '<button class="btn bs" style="min-height:44px" onclick="orgCancelar()">Cancelar</button><button class="btn bp" style="min-height:44px" '+(alt.length?'':'disabled style="opacity:.5;min-height:44px"')+' onclick="orgGuardar()">Guardar'+(alt.length?' ('+alt.length+')':'')+'</button>'
-    : '<button class="btn bs" style="min-height:44px;font-size:1rem" onclick="orgEditar()">✏️ Editar</button>';
+    ? '<button class="btn bs" style="min-height:44px" onclick="orgCancelar()">Cancelar</button><button class="btn bp" style="min-height:44px;'+(alt.length?'':'opacity:.5')+'" '+(alt.length?'':'disabled ')+'onclick="orgGuardar()">Guardar'+(alt.length?' ('+alt.length+')':'')+'</button>'
+    : '<button class="btn bs" style="min-height:44px" onclick="orgNovoGop()">➕ Novo GOP</button><button class="btn bs" style="min-height:44px;font-size:1rem" onclick="orgEditar()">✏️ Editar</button>';
+  const ex=el('org-extra');
+  ex.innerHTML=(_org.aviso?'<div class="al al-g" style="flex-direction:column;align-items:flex-start;gap:6px"><div>'+_org.aviso+'</div><button class="btn bs" style="min-height:40px" onclick="_org.aviso=\'\';_orgRender()">Entendido</button></div>':'')
+    +(_org.novo?'<div class="card" style="padding:12px"><div style="font-weight:700;margin-bottom:8px">Novo GOP na região '+(cropRegion()==='norte'?'Norte':'Sul')+'</div><input id="org-nome" class="fc" placeholder="Nome do GOP" maxlength="40" style="min-height:46px;margin-bottom:10px"><div style="display:flex;gap:8px"><button class="btn bs" style="min-height:44px" onclick="_org.novo=false;_orgRender()">Cancelar</button><button class="btn bp" style="min-height:44px;flex:1" onclick="orgCriarGop()">Criar e gerar PIN</button></div></div>':'');
   el('org-grid').innerHTML=gops.map(g=>{
     const lojas=Object.keys(_org.mapa).filter(l=>_org.mapa[l]===g);
     const alvo=_org.edit&&_org.sel&&_org.mapa[_org.sel]!==g;
+    const bloq=isLocked(g);
+    const acoes=_org.edit?'':'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">'
+      +(bloq?'<button class="btn bw bsm" style="min-height:38px" onclick="event.stopPropagation();orgDesbloquear(\''+g+'\')">🔓 Desbloquear</button>':'')
+      +'<button class="btn bs bsm" style="min-height:38px" onclick="event.stopPropagation();orgNovoPin(\''+g+'\')">'+(_org.confPin===g?'Confirmar novo PIN?':'🔑 Novo PIN')+'</button></div>';
     return '<div style="flex:0 0 min(78vw,260px);scroll-snap-align:start;background:var(--sf);border:2px solid '+(alvo?'var(--ac)':'var(--br)')+';border-radius:14px;padding:12px;'+(alvo?'cursor:pointer;background:var(--acl)':'')+'" '+(alvo?'onclick="orgMover(\''+g+'\')"':'')+'>'
-      +'<div style="font-family:\'Syne\',sans-serif;font-weight:800;font-size:.95rem">'+(GOP_NAMES[g]||g)+'</div>'
-      +'<div style="font-size:.72rem;color:var(--t2);margin-bottom:10px">'+lojas.length+' loja'+(lojas.length===1?'':'s')+(alvo?' · <b style="color:var(--ac)">toca para mover para aqui</b>':'')+'</div>'
-      +'<div style="display:flex;flex-wrap:wrap;gap:8px">'+lojas.map(l=>{
+      +'<div style="font-family:\'Syne\',sans-serif;font-weight:800;font-size:.95rem">'+(bloq?'🔒 ':'')+esc(GOP_NAMES[g]||g)+'</div>'
+      +'<div style="font-size:.72rem;color:var(--t2);margin-bottom:8px">'+lojas.length+' loja'+(lojas.length===1?'':'s')+(bloq?' · <b style="color:var(--red)">bloqueado</b>':'')+(alvo?' · <b style="color:var(--ac)">toca para mover para aqui</b>':'')+'</div>'
+      +acoes
+      +'<div style="display:flex;flex-wrap:wrap;gap:8px">'+(lojas.length?lojas.map(l=>{
         const mudou=_org.mapa[l]!==_org.orig[l], sel=_org.sel===l;
         return '<span '+(_org.edit?'onclick="event.stopPropagation();orgSel(\''+l+'\')"':'')+' style="display:inline-flex;align-items:center;min-height:'+(_org.edit?'40':'32')+'px;padding:0 13px;border-radius:99px;font-size:.8rem;font-weight:600;border:2px solid '+(sel?'var(--ac)':mudou?'var(--org)':'var(--br)')+';background:'+(sel?'var(--ac)':mudou?'#fdf6e9':'var(--sf2)')+';color:'+(sel?'#fff':'var(--tx)')+(_org.edit?';cursor:pointer':'')+'">'+sn(l)+(mudou?' ✱':'')+'</span>';
-      }).join('')+'</div></div>';
+      }).join(''):'<span style="font-size:.78rem;color:var(--t3)">Sem lojas ainda</span>')+'</div></div>';
   }).join('');
 }
-function orgEditar(){ _org.edit=true; _org.sel=null; _orgRender(); }
+function esc(t){ return String(t==null?'':t).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function orgEditar(){ _org.edit=true; _org.sel=null; _org.novo=false; _org.confPin=null; _orgRender(); }
 function orgCancelar(){ _org.edit=false; _org.sel=null; _org.mapa={..._org.orig}; _orgRender(); }
 function orgSel(l){ _org.sel=_org.sel===l?null:l; _orgRender(); }
 function orgMover(g){
   const l=_org.sel; if(!l) return;
-  const de=_org.mapa[l];
-  if(Object.keys(_org.mapa).filter(x=>_org.mapa[x]===de).length<=1){ toast('Cada GOP tem de ficar com pelo menos uma loja','w'); return; }
   _org.mapa[l]=g; _org.sel=null; _orgRender();
+}
+function orgNovoGop(){ _org.novo=true; _org.confPin=null; _orgRender(); setTimeout(()=>{ const i=el('org-nome'); if(i) i.focus(); },50); }
+async function orgCriarGop(){
+  const nome=(el('org-nome').value||'').trim();
+  if(nome.length<2){ toast('Escreve o nome do GOP','w'); return; }
+  const rs=await _orgRpc('cj_gop_criar',{p_nome:nome});
+  if(!rs||!rs.ok){ toast((rs&&rs.erro)||'Não foi possível criar','e'); return; }
+  _org.novo=false;
+  _org.aviso='✅ <b>'+esc(rs.nome)+'</b> criado. PIN: <b style="font-size:1.4rem;letter-spacing:4px">'+esc(rs.pin)+'</b><br><span style="font-size:.76rem">Anota-o e entrega-o ao GOP. Não volta a aparecer. Agora toca em ✏️ Editar e passa lojas para este GOP.</span>';
+  await carregarOrganizacao(); _org.orig=_orgLeitura(); _org.mapa={..._org.orig}; _orgRender();
+}
+async function orgNovoPin(g){
+  if(_org.confPin!==g){ _org.confPin=g; _orgRender(); return; }
+  _org.confPin=null;
+  const rs=await _orgRpc('cj_gop_novo_pin',{p_gop:g});
+  if(!rs||!rs.ok){ toast((rs&&rs.erro)||'Não foi possível','e'); _orgRender(); return; }
+  _org.aviso='🔑 Novo PIN de <b>'+esc(GOP_NAMES[g]||g)+'</b>: <b style="font-size:1.4rem;letter-spacing:4px">'+esc(rs.pin)+'</b><br><span style="font-size:.76rem">O PIN antigo deixou de funcionar. Não volta a aparecer.</span>';
+  GOP_LOCK[g]=false; _orgRender();
+}
+async function orgDesbloquear(g){
+  const rs=await _orgRpc('cj_gop_desbloquear',{p_gop:g});
+  if(!rs||!rs.ok){ toast((rs&&rs.erro)||'Não foi possível','e'); return; }
+  GOP_LOCK[g]=false; toast('Desbloqueado ✓'); _orgRender();
 }
 async function orgGuardar(){
   const alt=_orgAlteradas(); if(!alt.length) return;
-  const pin=CU.region==='norte'?getPin('crop_norte'):getPin('crop');
   const mapa={}; alt.forEach(l=>mapa[l]=_org.mapa[l]);
-  load('A guardar…');
-  try{
-    const res=await fetch(SB+'/rest/v1/rpc/cj_organizacao_guardar',{method:'POST',headers:{apikey:SK,Authorization:'Bearer '+SK,'Content-Type':'application/json'},body:JSON.stringify({p_pin:pin,p_regiao:CU.region,p_mapa:mapa})}).then(x=>x.json());
-    if(!res||!res.ok){ toast((res&&res.erro)||'Não foi possível guardar','e'); return; }
-    await carregarOrganizacao();
-    STORES=[...new Set(gopsDeRegiao(CU.region).flatMap(g=>GOP_STORES[g]))];
-    _org.edit=false; _org.sel=null; _org.orig=_orgLeitura(); _org.mapa={..._org.orig};
-    try{ renderStoreGrids(); }catch(e){}
-    _orgRender(); toast('Guardado ✓ — '+res.alteradas+' loja'+(res.alteradas===1?'':'s')+' mudada'+(res.alteradas===1?'':'s'));
-  }catch(e){ toast('Sem ligação — tenta outra vez','e'); }
-  finally{ uload(); }
+  const res=await _orgRpc('cj_organizacao_guardar2',{p_mapa:mapa});
+  if(!res||!res.ok){ toast((res&&res.erro)||'Não foi possível guardar','e'); return; }
+  await carregarOrganizacao();
+  STORES=[...new Set(gopsDeRegiao(CU.region).flatMap(g=>GOP_STORES[g]))];
+  _org.edit=false; _org.sel=null; _org.orig=_orgLeitura(); _org.mapa={..._org.orig};
+  try{ renderStoreGrids(); }catch(e){}
+  _orgRender(); toast('Guardado ✓ — '+res.alteradas+' loja'+(res.alteradas===1?'':'s')+' mudada'+(res.alteradas===1?'':'s'));
 }
 // O telemóvel de um GOP atualiza as lojas quando volta a abrir a app
 document.addEventListener('visibilitychange',async()=>{

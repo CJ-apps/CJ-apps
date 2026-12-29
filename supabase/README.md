@@ -8,3 +8,8 @@
 ## Organização (lojas por GOP)
 - Tabela `cj_lojas_gop` é a fonte única; a app lê-a no login e quando volta a abrir.
 - RPC `cj_organizacao_guardar(pin, regiao, mapa)`: só dentro da região da CROP; guarda histórico em `cj_organizacao_log`. PINs da CROP em `cj_notif_config.crop_pins` (provisório até os PINs passarem para a base de dados).
+
+## GOPs e PINs no servidor (v23)
+- Tabela `cj_gops` (PIN com hash bcrypt, falhas, bloqueio). Login por `cj_login`; 3 falhas bloqueiam o GOP até a CROP desbloquear (`cj_gop_desbloquear`); CROP: 5 falhas = 15 min.
+- `cj_gop_criar` (gera PIN), `cj_gop_novo_pin`, `cj_pin_alterar`, `cj_organizacao_guardar2`.
+- Os PINs iniciais NÃO estão neste repositório.
