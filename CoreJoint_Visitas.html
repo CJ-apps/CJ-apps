@@ -37,23 +37,25 @@ body.nova .card{border-radius:16px}
 #BK button{flex:0 0 46px;height:46px;border-radius:50%;border:1px solid rgba(255,255,255,.2);background:rgba(255,255,255,.08);color:#fff;font-size:1.3rem;cursor:pointer}
 #BK span{font-family:'Syne',sans-serif;font-weight:800;font-size:1.2rem}
 
-#CAPA{position:fixed;inset:0;z-index:9999;background:linear-gradient(170deg,#b5572a 0%,#cf7a45 100%);overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#CAPA{position:fixed;inset:0;z-index:9999;background:transparent;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+#CAPA .cp-A,#CAPA .cp-B{position:absolute;inset:0;will-change:transform}
+#CAPA .cp-A{background:linear-gradient(170deg,#b5572a 0%,#cf7a45 100%);clip-path:url(#cpA)}
+#CAPA .cp-B{background:#FAF7F2;clip-path:url(#cpB)}
+#CAPA .cp-b{position:absolute;left:0;right:0;bottom:64px;display:flex;flex-direction:column;align-items:center}
+#CAPA .cp-h{touch-action:none;cursor:grab}
+#LS{transform-origin:50% 60%}
+#LS.pre{transform:scale(.9);opacity:.4}
+#LS.pre.go{transform:none;opacity:1;transition:transform .8s cubic-bezier(.2,.8,.2,1),opacity .6s}
 #CAPA .cp-c1,#CAPA .cp-c2{position:absolute;border-radius:50%;background:rgba(255,255,255,.1)}
 #CAPA .cp-c1{width:340px;height:340px;top:-110px;right:-120px}
 #CAPA .cp-c2{width:220px;height:220px;top:26%;left:-90px;background:rgba(255,255,255,.07)}
 #CAPA .cp-t{position:absolute;left:0;right:0;top:0;height:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;color:#fff;text-align:center;padding:0 24px;animation:cpIn .9s ease both}
 #CAPA .cp-t b{font-family:'Syne',sans-serif;font-weight:800;font-size:2.8rem;letter-spacing:-1.5px;line-height:1;text-shadow:0 4px 0 rgba(90,40,10,.3)}
 #CAPA .cp-t span{margin-top:12px;font-size:.78rem;letter-spacing:4px;text-transform:uppercase;color:#fbeee5}
-#CAPA .cp-s{position:absolute;inset:0;pointer-events:none}
-#CAPA .cp-s svg{position:absolute;inset:0;width:100%;height:100%;filter:drop-shadow(0 -8px 14px rgba(90,40,10,.25))}
 #CAPA .cp-b{position:absolute;left:0;right:0;bottom:64px;display:flex;flex-direction:column;align-items:center;z-index:3}
-#CAPA .cp-r{position:absolute;inset:0;background:#FAF7F2;clip-path:circle(0px at 50% calc(100% - 96px));z-index:2;pointer-events:none}
 #CAPA .cp-h{position:relative;z-index:4;width:64px;height:64px;border-radius:50%;background:linear-gradient(180deg,#d9763a,#b5572a);box-shadow:0 5px 0 #8a3f19,0 10px 16px rgba(90,40,10,.3),inset 0 1px 0 rgba(255,255,255,.35);display:flex;align-items:center;justify-content:center;animation:cpUp 1.6s ease-in-out infinite}
 #CAPA .cp-h svg{width:28px;height:28px;stroke:#fff;fill:none;stroke-width:2.6;stroke-linecap:round;stroke-linejoin:round}
 #CAPA .cp-d{margin-top:18px;font-size:.85rem;color:var(--t2);letter-spacing:.5px;transition:opacity .3s}
-#CAPA.boom .cp-t{transition:transform .7s cubic-bezier(.5,0,.2,1),opacity .6s;transform:translateY(-60px) scale(.8);opacity:0}
-#CAPA.boom .cp-c1{transition:transform .8s;transform:scale(2.2)}
-#CAPA.boom .cp-c2{transition:transform .8s;transform:scale(2.4)}
 #CAPA.fade{opacity:0;transition:opacity .4s;pointer-events:none}
 @keyframes cpUp{0%,100%{transform:translateY(0)}50%{transform:translateY(-12px)}}
 @keyframes cpIn{from{opacity:0;transform:translateY(24px)}to{opacity:1;transform:none}}
@@ -109,11 +111,11 @@ body.nova.home{background:#FAF7F2}
 <div id="err-bar"><span id="err-msg"></span><button onclick="location.reload()">Recarregar</button></div>
 <div id="offline-bar">📡 Sem ligação à internet — verifica a tua ligação. A app não funciona offline.</div>
 
-<div id="CAPA"><div class="cp-c1"></div><div class="cp-c2"></div>
-  <div class="cp-t"><b>CoreJoint</b><span>Visitas GOP · Bagga</span></div>
-  <div class="cp-s" id="cp-s"><svg viewBox="0 0 100 100" preserveAspectRatio="none"><path d="M0 76 C 38 76, 68 54, 100 30 L100 100 L0 100 Z" fill="#FAF7F2"/></svg></div>
-  <div class="cp-r" id="cp-r"></div>
-  <div class="cp-b"><div class="cp-h" id="cp-h"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/><path d="M6 21l6-6 6 6" opacity=".55"/></svg></div><div class="cp-d" id="cp-d">Desliza para entrar</div></div>
+<svg width="0" height="0" style="position:absolute"><defs><clipPath id="cpA" clipPathUnits="objectBoundingBox"><path d="M0 0 L1 0 L1 .30 C .68 .54, .38 .76, 0 .76 Z"/></clipPath><clipPath id="cpB" clipPathUnits="objectBoundingBox"><path d="M0 .76 C .38 .76, .68 .54, 1 .30 L1 1 L0 1 Z"/></clipPath></defs></svg>
+<div id="CAPA">
+  <div class="cp-A" id="cp-A"><div class="cp-c1"></div><div class="cp-c2"></div><div class="cp-t"><b>CoreJoint</b><span>Visitas GOP · Bagga</span></div></div>
+  <div class="cp-B" id="cp-B"></div>
+  <div class="cp-b" id="cp-bb"><div class="cp-h" id="cp-h"><svg viewBox="0 0 24 24"><path d="M6 15l6-6 6 6"/><path d="M6 21l6-6 6 6" opacity=".55"/></svg></div><div class="cp-d" id="cp-d">Desliza o botão para entrar</div></div>
 </div>
 <div id="LS">
   <div class="logo">CoreJoint</div>
@@ -4682,19 +4684,18 @@ async function apNext(){
 // ─────────────────────────────────────────────────────────────────────────────
 
 
-function capaShow(){const c=el('CAPA');if(!c)return;c.classList.remove('fade');c.style.display='block';c._busy=0;const r=el('cp-r');r.style.transition='none';r.style.clipPath='';el('cp-d').style.opacity=1;el('cp-h').style.transform='';el('LS').classList.remove('enter');c.classList.remove('boom');}
-function _capaR(px){el('cp-r').style.clipPath='circle('+px+'px at 50% calc(100% - 96px))';}
-function capaOpen(){const c=el('CAPA');if(!c||c._busy)return;c._busy=1;const r=el('cp-r'),h=el('cp-h');el('cp-d').style.opacity=0;
-  c.classList.add('boom');h.style.transform='scale(1.25)';
-  const big=Math.hypot(innerWidth,innerHeight)+40;r.style.transition='clip-path .75s cubic-bezier(.5,0,.2,1)';_capaR(big);
-  setTimeout(()=>{el('LS').classList.add('enter');c.classList.add('fade');},720);
-  setTimeout(()=>{c.style.display='none';c._busy=0;},1150);}
-(function(){const c=document.getElementById('CAPA');if(!c)return;let y0=null,dy=0;
-  c.addEventListener('touchstart',e=>{y0=e.touches[0].clientY;dy=0;el('cp-r').style.transition='none';},{passive:true});
-  c.addEventListener('touchmove',e=>{if(y0==null||c._busy)return;dy=Math.min(0,e.touches[0].clientY-y0);_capaR(-dy*1.6);el('cp-h').style.transform='translateY('+dy*.5+'px)';},{passive:true});
-  c.addEventListener('touchend',()=>{if(y0==null||c._busy)return;y0=null;if(dy<-60||Math.abs(dy)<8){capaOpen();}else{const r=el('cp-r');r.style.transition='clip-path .3s';_capaR(0);el('cp-h').style.transform='';}});
-  c.addEventListener('click',e=>{if(!('ontouchstart' in window))capaOpen();});
-  c.addEventListener('wheel',e=>{if(e.deltaY>10)capaOpen();},{passive:true});
+function _capaP(t,ease){const A=el('cp-A'),B=el('cp-B'),L=el('LS');const tr=ease?'transform .75s cubic-bezier(.6,0,.2,1)':'none';A.style.transition=B.style.transition=tr;
+  A.style.transform='translate('+(-34*t)+'%,'+(-105*t)+'%) rotate('+(-9*t)+'deg)';B.style.transform='translate('+(34*t)+'%,'+(105*t)+'%) rotate('+(9*t)+'deg)';}
+function capaShow(){const c=el('CAPA');if(!c)return;c.classList.remove('fade');c.style.display='block';c._busy=0;_capaP(0,false);el('cp-bb').style.opacity=1;el('cp-bb').style.transform='';el('cp-h').style.transform='';el('LS').classList.remove('enter','pre','go');}
+function capaOpen(){const c=el('CAPA');if(!c||c._busy)return;c._busy=1;const L=el('LS');L.classList.add('pre');
+  const bb=el('cp-bb');bb.style.transition='opacity .25s,transform .25s';bb.style.opacity=0;bb.style.transform='scale(1.4)';
+  setTimeout(()=>{L.classList.add('go','enter');_capaP(1,true);},120);
+  setTimeout(()=>{c.style.display='none';c._busy=0;L.classList.remove('pre','go');},1000);}
+(function(){const h=document.getElementById('cp-h'),c=document.getElementById('CAPA');if(!h)return;let y0=null,dy=0;
+  h.addEventListener('touchstart',e=>{if(c._busy)return;y0=e.touches[0].clientY;dy=0;el('cp-h').style.transition='none';},{passive:true});
+  h.addEventListener('touchmove',e=>{if(y0==null||c._busy)return;dy=Math.min(0,e.touches[0].clientY-y0);el('cp-h').style.transform='translateY('+Math.max(dy,-160)+'px)';_capaP(Math.min(.35,-dy/500),false);},{passive:true});
+  h.addEventListener('touchend',()=>{if(y0==null||c._busy)return;y0=null;if(dy<-70){capaOpen();}else{el('cp-h').style.transition='transform .3s';el('cp-h').style.transform='';_capaP(0,true);}});
+  h.addEventListener('click',e=>{if(!('ontouchstart' in window))capaOpen();});
 })();
 function doLogout(){ try{el('NFP').style.display='none';}catch(e){}
   CU=null; _sessPin=''; document.body.classList.remove('nova','home'); try{el('BK').style.display='none';}catch(e){} _loginGopId=null;
