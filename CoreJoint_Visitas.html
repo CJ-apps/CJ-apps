@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>CoreJoint · Visitas GOP (v21)</title>
+<title>CoreJoint · Visitas GOP (v22)</title>
 <link rel="manifest" href="manifest-visitas.json">
 <meta name="theme-color" content="#C1622D">
 <link rel="apple-touch-icon" href="icon-192-visitas.png">
@@ -112,6 +112,7 @@
   <span class="ni" data-s="mapa_gops" onclick="go('mapa_gops')" id="n-mapa-gops" style="display:none">🗺️ Mapa</span>
   <span class="ni" data-s="visitas" onclick="go('visitas')">🔍 Visitas</span>
   <span class="ni" data-s="historico" onclick="go('historico')">📁 Histórico</span>
+  <span class="ni" data-s="organizacao" onclick="go('organizacao')" id="n-org" style="display:none">🧩 Organização</span>
 </div>
 
 <div id="MN">
@@ -1267,6 +1268,15 @@
   </div>
 </div>
 
+<div class="sec" id="s-organizacao">
+  <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+    <div><div class="pt">🧩 Organização</div><div class="ps" id="org-sub">Lojas de cada GOP</div></div>
+    <div id="org-acoes" style="display:flex;gap:8px"></div>
+  </div>
+  <div id="org-ajuda" style="display:none" class="al al-i">Toca numa loja para a escolher e depois toca no GOP de destino. Quando acabares, toca em Guardar.</div>
+  <div id="org-grid" style="display:flex;gap:12px;overflow-x:auto;padding:6px 2px 14px;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity"></div>
+</div>
+
 <div class="sec" id="s-historico">
   <div class="pt">Relatórios Guardados</div>
   <div class="ps">Histórico de visitas auditadas</div>
@@ -1779,6 +1789,7 @@ document.addEventListener('DOMContentLoaded',avisoCorte);
 
 async function doLogin(){
   const pin=val('l-pin'),err=el('l-err');err.style.display='none';
+  await carregarOrganizacao();
 
   if(_loginGopId==='crop' || _loginGopId==='crop_norte'){
     // Determinar a região pelo loginGopId (já foi seleccionada pelo utilizador)
@@ -1843,7 +1854,7 @@ async function doLogin(){
   loadCalDashHoje();
   loadEquipAlertsDashboard();
   if(CU && CU.role==='crop') {
-    const nm = el('n-mapa-gops'); if(nm) nm.style.display='';
+    const nm = el('n-mapa-gops'); if(nm) nm.style.display=''; const no=el('n-org'); if(no) no.style.display='inline-flex';
     verificarEspacoHistorico(); loadGopsEmVisita(); 
   }
   _expReset();
@@ -4637,7 +4648,7 @@ async function go(s){
   document.querySelectorAll('.ni').forEach(x=>x.classList.remove('on'));
   const sec=el('s-'+s);if(sec)sec.classList.add('on');
   const ni=document.querySelector('.ni[data-s="'+s+'"]');if(ni)ni.classList.add('on');
-  const fn={dash:rDash,tarefas:rTarefas,quebras:rQ,trocas:()=>{rT();rF();},avarias:rA,srm:rS,wfm:rWFM,ruturas:rRut,ferias:rFer,historico:rHistorico,operacional:rOperacional,marketing:rMkt,visitas:()=>{},dashboard:rDashboard,alertas:rAlertas,calendario:rCalendario,equipamentos_avarias:rEquipamentosAvarias,mapa_gops:loadMapaGops};
+  const fn={organizacao:rOrganizacao,dash:rDash,tarefas:rTarefas,quebras:rQ,trocas:()=>{rT();rF();},avarias:rA,srm:rS,wfm:rWFM,ruturas:rRut,ferias:rFer,historico:rHistorico,operacional:rOperacional,marketing:rMkt,visitas:()=>{},dashboard:rDashboard,alertas:rAlertas,calendario:rCalendario,equipamentos_avarias:rEquipamentosAvarias,mapa_gops:loadMapaGops};
   if(fn[s])await fn[s]();
 }
 
@@ -9077,6 +9088,81 @@ updateOnlineBanner();
 // ── Service Worker — apenas para permitir "Adicionar ao ecrã principal" ──
 // Nunca guarda nada em cache (network-only): a app vai sempre buscar a
 // versão mais recente publicada, nunca uma cópia antiga.
+
+// ═══ ORGANIZAÇÃO: lojas de cada GOP (guardadas na base de dados) ═══
+async function carregarOrganizacao(){
+  try{
+    const rows=await fetch(SB+'/rest/v1/cj_lojas_gop?select=loja,gop_id',{headers:{apikey:SK,Authorization:'Bearer '+SK}}).then(x=>x.ok?x.json():null);
+    if(!rows||!rows.length) return false;
+    const novo={}; rows.forEach(o=>{ (novo[o.gop_id]=novo[o.gop_id]||[]).push(o.loja); });
+    let mudou=false;
+    Object.keys(GOP_STORES).forEach(g=>{
+      if(!novo[g]) return; // sem dados na base: mantém a lista de origem
+      const ordenado=GOP_STORES[g].filter(l=>novo[g].indexOf(l)>=0).concat(novo[g].filter(l=>GOP_STORES[g].indexOf(l)<0));
+      if(ordenado.join()!==GOP_STORES[g].join()){ GOP_STORES[g].length=0; ordenado.forEach(l=>GOP_STORES[g].push(l)); mudou=true; }
+    });
+    return mudou;
+  }catch(e){ return false; }
+}
+let _org={edit:false,sel:null,mapa:{},orig:{}};
+function _orgLeitura(){ const m={}; gopsDeRegiao(cropRegion()).forEach(g=>(GOP_STORES[g]||[]).forEach(l=>m[l]=g)); return m; }
+async function rOrganizacao(){
+  if(!CU||CU.role!=='crop') return;
+  await carregarOrganizacao();
+  _org.orig=_orgLeitura(); if(!_org.edit) _org.mapa={...(_org.orig)};
+  _orgRender();
+}
+function _orgAlteradas(){ return Object.keys(_org.mapa).filter(l=>_org.mapa[l]!==_org.orig[l]); }
+function _orgRender(){
+  const gops=gopsDeRegiao(cropRegion());
+  const alt=_orgAlteradas();
+  el('org-sub').textContent='Região '+(cropRegion()==='norte'?'Norte':'Sul')+' · '+Object.keys(_org.mapa).length+' lojas · '+gops.length+' GOPs';
+  el('org-ajuda').style.display=_org.edit?'flex':'none';
+  el('org-acoes').innerHTML=_org.edit
+    ? '<button class="btn bs" style="min-height:44px" onclick="orgCancelar()">Cancelar</button><button class="btn bp" style="min-height:44px" '+(alt.length?'':'disabled style="opacity:.5;min-height:44px"')+' onclick="orgGuardar()">Guardar'+(alt.length?' ('+alt.length+')':'')+'</button>'
+    : '<button class="btn bs" style="min-height:44px;font-size:1rem" onclick="orgEditar()">✏️ Editar</button>';
+  el('org-grid').innerHTML=gops.map(g=>{
+    const lojas=Object.keys(_org.mapa).filter(l=>_org.mapa[l]===g);
+    const alvo=_org.edit&&_org.sel&&_org.mapa[_org.sel]!==g;
+    return '<div style="flex:0 0 min(78vw,260px);scroll-snap-align:start;background:var(--sf);border:2px solid '+(alvo?'var(--ac)':'var(--br)')+';border-radius:14px;padding:12px;'+(alvo?'cursor:pointer;background:var(--acl)':'')+'" '+(alvo?'onclick="orgMover(\''+g+'\')"':'')+'>'
+      +'<div style="font-family:\'Syne\',sans-serif;font-weight:800;font-size:.95rem">'+(GOP_NAMES[g]||g)+'</div>'
+      +'<div style="font-size:.72rem;color:var(--t2);margin-bottom:10px">'+lojas.length+' loja'+(lojas.length===1?'':'s')+(alvo?' · <b style="color:var(--ac)">toca para mover para aqui</b>':'')+'</div>'
+      +'<div style="display:flex;flex-wrap:wrap;gap:8px">'+lojas.map(l=>{
+        const mudou=_org.mapa[l]!==_org.orig[l], sel=_org.sel===l;
+        return '<span '+(_org.edit?'onclick="event.stopPropagation();orgSel(\''+l+'\')"':'')+' style="display:inline-flex;align-items:center;min-height:'+(_org.edit?'40':'32')+'px;padding:0 13px;border-radius:99px;font-size:.8rem;font-weight:600;border:2px solid '+(sel?'var(--ac)':mudou?'var(--org)':'var(--br)')+';background:'+(sel?'var(--ac)':mudou?'#fdf6e9':'var(--sf2)')+';color:'+(sel?'#fff':'var(--tx)')+(_org.edit?';cursor:pointer':'')+'">'+sn(l)+(mudou?' ✱':'')+'</span>';
+      }).join('')+'</div></div>';
+  }).join('');
+}
+function orgEditar(){ _org.edit=true; _org.sel=null; _orgRender(); }
+function orgCancelar(){ _org.edit=false; _org.sel=null; _org.mapa={..._org.orig}; _orgRender(); }
+function orgSel(l){ _org.sel=_org.sel===l?null:l; _orgRender(); }
+function orgMover(g){
+  const l=_org.sel; if(!l) return;
+  const de=_org.mapa[l];
+  if(Object.keys(_org.mapa).filter(x=>_org.mapa[x]===de).length<=1){ toast('Cada GOP tem de ficar com pelo menos uma loja','w'); return; }
+  _org.mapa[l]=g; _org.sel=null; _orgRender();
+}
+async function orgGuardar(){
+  const alt=_orgAlteradas(); if(!alt.length) return;
+  const pin=CU.region==='norte'?getPin('crop_norte'):getPin('crop');
+  const mapa={}; alt.forEach(l=>mapa[l]=_org.mapa[l]);
+  load('A guardar…');
+  try{
+    const res=await fetch(SB+'/rest/v1/rpc/cj_organizacao_guardar',{method:'POST',headers:{apikey:SK,Authorization:'Bearer '+SK,'Content-Type':'application/json'},body:JSON.stringify({p_pin:pin,p_regiao:CU.region,p_mapa:mapa})}).then(x=>x.json());
+    if(!res||!res.ok){ toast((res&&res.erro)||'Não foi possível guardar','e'); return; }
+    await carregarOrganizacao();
+    STORES=[...new Set(gopsDeRegiao(CU.region).flatMap(g=>GOP_STORES[g]))];
+    _org.edit=false; _org.sel=null; _org.orig=_orgLeitura(); _org.mapa={..._org.orig};
+    try{ renderStoreGrids(); }catch(e){}
+    _orgRender(); toast('Guardado ✓ — '+res.alteradas+' loja'+(res.alteradas===1?'':'s')+' mudada'+(res.alteradas===1?'':'s'));
+  }catch(e){ toast('Sem ligação — tenta outra vez','e'); }
+  finally{ uload(); }
+}
+// O telemóvel de um GOP atualiza as lojas quando volta a abrir a app
+document.addEventListener('visibilitychange',async()=>{
+  if(document.visibilityState!=='visible'||!CU||CU.role!=='gop') return;
+  if(await carregarOrganizacao()){ STORES=GOP_STORES[CU.gopId]; try{ renderStoreGrids(); }catch(e){} }
+});
 
 // ═══ NOTIFICAÇÕES PUSH ═══
 const NF_VAPID='BG5ubrTh2xTqE9pQjSyjniYz2eNBmhBGYjK_b_QDidDBCOYQ3IRUCqFzeuNKWTZ2bj5amyBgKJp6ksXEH44R0ZM';

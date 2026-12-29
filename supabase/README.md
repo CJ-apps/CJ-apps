@@ -4,3 +4,7 @@
 - Jobs pg_cron: `visitas_notif_enviar` (cada minuto), `visitas_notif_diario` (08:00 Lisboa), `visitas_notif_sistema` (hora a hora).
 - Nova categoria de NC: inserir em `cj_notif_categorias` e chamar `cj_notif_enfileirar(cat, título, corpo, destinatários[], dedupe)` no gatilho respetivo.
 - As chaves não estão neste repositório (inserir `vapid_public`, `vapid_private`, `segredo` em `cj_notif_config`).
+
+## Organização (lojas por GOP)
+- Tabela `cj_lojas_gop` é a fonte única; a app lê-a no login e quando volta a abrir.
+- RPC `cj_organizacao_guardar(pin, regiao, mapa)`: só dentro da região da CROP; guarda histórico em `cj_organizacao_log`. PINs da CROP em `cj_notif_config.crop_pins` (provisório até os PINs passarem para a base de dados).
