@@ -6,7 +6,7 @@
 <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
 <meta http-equiv="Pragma" content="no-cache">
 <meta http-equiv="Expires" content="0">
-<title>CoreJoint · Visitas GOP (v23)</title>
+<title>CoreJoint · Visitas GOP (v24)</title>
 <link rel="manifest" href="manifest-visitas.json">
 <meta name="theme-color" content="#C1622D">
 <link rel="apple-touch-icon" href="icon-192-visitas.png">
@@ -1275,7 +1275,8 @@
   </div>
   <div id="org-extra"></div>
   <div id="org-ajuda" style="display:none" class="al al-i">Toca numa loja para a escolher e depois toca no GOP de destino. Quando acabares, toca em Guardar.</div>
-  <div id="org-grid" style="display:flex;gap:12px;overflow-x:auto;padding:6px 2px 14px;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity"></div>
+  <style>#org-grid{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 14px;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}.oc{flex:0 0 min(80vw,280px);scroll-snap-align:start;border:2px solid var(--br);border-radius:16px;padding:14px;box-shadow:0 2px 10px rgba(43,33,24,.06)}@media(min-width:900px){#org-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));overflow:visible}.oc{flex:none}}</style>
+  <div id="org-grid"></div>
 </div>
 
 <div class="sec" id="s-historico">
@@ -9088,6 +9089,7 @@ async function carregarOrganizacao(){
     return mudou;
   }catch(e){ return false; }
 }
+const ORG_CORES=['#C1622D','#2F7D6B','#3F63B5','#8A4FBF','#C23B6B','#B58A1F','#2B8CA3','#6B7A2B'];
 let _org={edit:false,sel:null,mapa:{},orig:{},novo:false,aviso:'',confPin:null};
 function _orgLeitura(){ const m={}; gopsDeRegiao(cropRegion()).forEach(g=>(GOP_STORES[g]||[]).forEach(l=>m[l]=g)); return m; }
 async function rOrganizacao(){
@@ -9121,13 +9123,17 @@ function _orgRender(){
     const acoes=_org.edit?'':'<div style="display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px">'
       +(bloq?'<button class="btn bw bsm" style="min-height:38px" onclick="event.stopPropagation();orgDesbloquear(\''+g+'\')">🔓 Desbloquear</button>':'')
       +'<button class="btn bs bsm" style="min-height:38px" onclick="event.stopPropagation();orgNovoPin(\''+g+'\')">'+(_org.confPin===g?'Confirmar novo PIN?':'🔑 Novo PIN')+'</button></div>';
-    return '<div style="flex:0 0 min(78vw,260px);scroll-snap-align:start;background:var(--sf);border:2px solid '+(alvo?'var(--ac)':'var(--br)')+';border-radius:14px;padding:12px;'+(alvo?'cursor:pointer;background:var(--acl)':'')+'" '+(alvo?'onclick="orgMover(\''+g+'\')"':'')+'>'
-      +'<div style="font-family:\'Syne\',sans-serif;font-weight:800;font-size:.95rem">'+(bloq?'🔒 ':'')+esc(GOP_NAMES[g]||g)+'</div>'
-      +'<div style="font-size:.72rem;color:var(--t2);margin-bottom:8px">'+lojas.length+' loja'+(lojas.length===1?'':'s')+(bloq?' · <b style="color:var(--red)">bloqueado</b>':'')+(alvo?' · <b style="color:var(--ac)">toca para mover para aqui</b>':'')+'</div>'
+    const cor=ORG_CORES[gops.indexOf(g)%ORG_CORES.length];
+    const ini=(GOP_NAMES[g]||g).split(' ').filter(Boolean).slice(0,2).map(x=>x[0]).join('').toUpperCase();
+    return '<div class="oc" style="border-top:6px solid '+cor+';border-color:'+(alvo?cor:'var(--br)')+';border-top-color:'+cor+';background:'+(alvo?cor+'14':'var(--sf)')+';'+(alvo?'cursor:pointer;box-shadow:0 0 0 2px '+cor+'55':'')+'" '+(alvo?'onclick="orgMover(\''+g+'\')"':'')+'>'
+      +'<div style="display:flex;align-items:center;gap:12px;margin-bottom:12px">'
+      +'<div style="flex:0 0 46px;height:46px;border-radius:50%;background:'+cor+';color:#fff;display:flex;align-items:center;justify-content:center;font-family:\'Syne\',sans-serif;font-weight:800;font-size:1rem">'+esc(ini)+'</div>'
+      +'<div style="min-width:0"><div style="font-family:\'Syne\',sans-serif;font-weight:800;font-size:1rem;line-height:1.15">'+(bloq?'🔒 ':'')+esc(GOP_NAMES[g]||g)+'</div>'
+      +'<div style="font-size:.74rem;color:var(--t2);margin-top:2px"><b style="color:'+cor+'">'+lojas.length+'</b> loja'+(lojas.length===1?'':'s')+(bloq?' · <b style="color:var(--red)">bloqueado</b>':'')+(alvo?' · <b style="color:'+cor+'">toca para mover para aqui</b>':'')+'</div></div></div>'
       +acoes
       +'<div style="display:flex;flex-wrap:wrap;gap:8px">'+(lojas.length?lojas.map(l=>{
         const mudou=_org.mapa[l]!==_org.orig[l], sel=_org.sel===l;
-        return '<span '+(_org.edit?'onclick="event.stopPropagation();orgSel(\''+l+'\')"':'')+' style="display:inline-flex;align-items:center;min-height:'+(_org.edit?'40':'32')+'px;padding:0 13px;border-radius:99px;font-size:.8rem;font-weight:600;border:2px solid '+(sel?'var(--ac)':mudou?'var(--org)':'var(--br)')+';background:'+(sel?'var(--ac)':mudou?'#fdf6e9':'var(--sf2)')+';color:'+(sel?'#fff':'var(--tx)')+(_org.edit?';cursor:pointer':'')+'">'+sn(l)+(mudou?' ✱':'')+'</span>';
+        return '<span '+(_org.edit?'onclick="event.stopPropagation();orgSel(\''+l+'\')"':'')+' style="display:inline-flex;align-items:center;min-height:'+(_org.edit?'42':'34')+'px;padding:0 14px;border-radius:99px;font-size:.8rem;font-weight:600;border:2px solid '+(sel?cor:mudou?'var(--org)':cor+'55')+';background:'+(sel?cor:mudou?'#fdf6e9':cor+'1a')+';color:'+(sel?'#fff':'var(--tx)')+(_org.edit?';cursor:pointer':'')+'">'+sn(l)+(mudou?' ✱':'')+'</span>';
       }).join(''):'<span style="font-size:.78rem;color:var(--t3)">Sem lojas ainda</span>')+'</div></div>';
   }).join('');
 }
