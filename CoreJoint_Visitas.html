@@ -66,6 +66,14 @@ body.nova .card{border-radius:16px}
 #LS .btn.bp:active{transform:translateY(4px);box-shadow:0 1px 0 #8a3f19}
 #LS .btn.bs{border-radius:16px;box-shadow:0 5px 0 #d9cbb2,0 10px 14px rgba(90,60,30,.12)}
 #LS .lc{border-radius:24px;box-shadow:0 6px 0 #e0d2bb,0 14px 24px rgba(90,60,30,.14)}
+
+.hm-blk{background:#fff;border:1px solid var(--br);border-radius:20px;padding:14px 16px;margin-bottom:14px;box-shadow:0 4px 0 #e0d2bb,0 8px 14px rgba(90,60,30,.12)}
+.hm-bh{font-family:'Syne',sans-serif;font-weight:800;font-size:.92rem;color:var(--ac);display:flex;align-items:center;gap:8px;margin-bottom:8px}
+.hm-dot{width:9px;height:9px;border-radius:50%;display:inline-block}
+.hm-ok{font-size:.85rem;color:var(--t2)}
+.hm-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--br);font-size:.88rem}
+.hm-row span{font-size:.8rem;color:var(--t2)}.hm-hr{font-weight:700;color:var(--grn);font-size:.82rem}
+.hm-alert{background:#fff4e8;border:2px solid #d9763a}
 #s-home{background:#FAF7F2}
 body.nova #MN .card{border-radius:18px;box-shadow:0 4px 0 #e0d2bb,0 8px 14px rgba(90,60,30,.12)}
 body.nova #MN .sec.on>div[style*='border-radius'],body.nova #MN .sec.on>div>div[style*='border-radius']{box-shadow:0 4px 0 #e0d2bb,0 8px 14px rgba(90,60,30,.12)}
@@ -2129,8 +2137,8 @@ function _renderSecAlerta(titulo, alertas, tipo){
     `).join('')}`;
 }
 
-async function loadAlertasSistemicos(){
-  const container = el('crop-alertas-sistemicos');
+async function loadAlertasSistemicos(cid){
+  const container = el(cid||'crop-alertas-sistemicos');
   if(!container) return;
   container.style.display = 'none';
   container.innerHTML = '';
@@ -4741,7 +4749,7 @@ async function go(s){
   const sec=el('s-'+s);if(sec)sec.classList.add('on');
   const ni=document.querySelector('.ni[data-s="'+s+'"]');if(ni)ni.classList.add('on');
   const fn={organizacao:rOrganizacao,dash:rDash,tarefas:rTarefas,quebras:rQ,trocas:()=>{rT();rF();},avarias:rA,srm:rS,wfm:rWFM,ruturas:rRut,ferias:rFer,historico:rHistorico,operacional:rOperacional,marketing:rMkt,visitas:()=>{},dashboard:rDashboard,alertas:rAlertas,calendario:rCalendario,equipamentos_avarias:rEquipamentosAvarias,mapa_gops:loadMapaGops};
-  try{ novaUI(s); }catch(e){}
+  try{ novaUI(s); if(s==='equipamentos_avarias'&&CU&&CU.role==='crop') novaEqVisto(); }catch(e){}
   if(fn[s])await fn[s]();
 }
 
@@ -9334,6 +9342,7 @@ function novaHome(){
   novaStats();
 }
 async function novaStats(){
+  if(CU&&CU.role==='crop'){ return novaStatsCrop(); }
   const box=el('hm-stats'); box.innerHTML='<div class="hm-ld">A carregar…</div>';
   const lojas=(STORES||[]).join(','); const H={apikey:SK,Authorization:'Bearer '+SK};
   const get=(u)=>fetch(SB+'/rest/v1/'+u,{headers:H}).then(r=>r.ok?r.json():[]).catch(()=>[]);
@@ -9347,6 +9356,37 @@ async function novaStats(){
     +'<button class="hm-c" onclick="go(\'equipamentos_avarias\')"><div class="hm-n">'+a.length+'</div><div class="hm-l">Avarias abertas</div></button></div>';
 }
 
+
+function _eqSeenKey(){return 'cj_eq_seen_'+((CU&&CU.region)||'sul');}
+function novaEqVisto(){try{localStorage.setItem(_eqSeenKey(),new Date().toISOString());}catch(e){}}
+async function novaStatsCrop(){
+  const box=el('hm-stats'); box.innerHTML='<div class="hm-ld">A carregar…</div>';
+  const lojas=(STORES||[]).join(','); const H={apikey:SK,Authorization:'Bearer '+SK};
+  const get=(u)=>fetch(SB+'/rest/v1/'+u,{headers:H}).then(r=>r.ok?r.json():[]).catch(()=>[]);
+  const hoje=new Date().toISOString().slice(0,10);
+  const [ras,av]=await Promise.all([
+    get('cj_visitas_rascunhos?select=loja,saved_by,hora_inicio,data'),
+    get('cj_equipamentos_avarias?select=loja,equip_label,orcamento,validacao,estado,created_at,updated_at&estado=neq.resolvido&loja=in.('+lojas+')&limit=500')]);
+  const emV=ras.filter(r=>(r.data||'').slice(0,10)===hoje&&r.saved_by&&r.saved_by.indexOf('GOP')===0&&(STORES||[]).indexOf(r.loja)>=0);
+  let seen='1970-01-01'; try{seen=localStorage.getItem(_eqSeenKey())||seen;}catch(e){}
+  const novas=av.filter(x=>x.created_at>seen);
+  const orc=av.filter(x=>x.orcamento&&String(x.orcamento).trim()!==''&&!x.validacao&&x.updated_at>seen&&x.created_at<=seen);
+  let h='';
+  h+='<div class="hm-blk"><div class="hm-bh"><span class="hm-dot" style="background:'+(emV.length?'#5C7A5C':'#c9bba3')+'"></span>GOPs em visita</div>';
+  if(!emV.length) h+='<div class="hm-ok">Nenhum GOP em visita neste momento.</div>';
+  else h+=emV.map(r=>'<div class="hm-row"><div><b>'+escH((r.saved_by||'').replace('GOP — ',''))+'</b><br><span>'+escH(sn(r.loja))+'</span></div><div class="hm-hr">🕐 '+escH((r.hora_inicio||'').slice(0,5)||'—')+'</div></div>').join('');
+  h+='</div>';
+  const nEq=novas.length+orc.length;
+  if(nEq){
+    const det=[]; if(novas.length) det.push(novas.length+(novas.length>1?' novas avarias':' nova avaria')); if(orc.length) det.push(orc.length+(orc.length>1?' orçamentos preenchidos':' orçamento preenchido'));
+    h+='<div class="hm-blk hm-alert"><div class="hm-bh">🔔 Notificação nos equipamentos</div><div class="hm-ok" style="color:#6b3a1c">'+det.join(' · ')+'</div>'
+      +'<div style="margin-top:8px">'+novas.concat(orc).slice(0,4).map(x=>'<div class="hm-row"><div><b>'+escH(x.equip_label||'Equipamento')+'</b><br><span>'+escH(sn(x.loja))+'</span></div></div>').join('')+'</div>'
+      +'<button class="hm-go" style="margin:12px 0 0" onclick="go(\'equipamentos_avarias\')">Ver equipamentos →</button></div>';
+  } else h+='<div class="hm-blk"><div class="hm-bh">🔧 Equipamentos</div><div class="hm-ok">Sem novidades nos equipamentos.</div></div>';
+  h+='<div class="hm-blk"><div class="hm-bh">🚨 Alertas sistémicos</div><div id="hm-sis" style="display:none"></div><div class="hm-ok" id="hm-sis-ok">Sem alertas sistémicos.</div></div>';
+  box.innerHTML=h;
+  try{ await loadAlertasSistemicos('hm-sis'); const c=el('hm-sis'); if(c&&c.style.display==='block'){ el('hm-sis-ok').style.display='none'; } }catch(e){}
+}
 // ═══ NOTIFICAÇÕES PUSH ═══
 const NF_VAPID='BG5ubrTh2xTqE9pQjSyjniYz2eNBmhBGYjK_b_QDidDBCOYQ3IRUCqFzeuNKWTZ2bj5amyBgKJp6ksXEH44R0ZM';
 const NF_ADMINS=[];
