@@ -130,6 +130,7 @@ body.nova.home{background:#FAF7F2}
         <button class="btn bp" style="padding:18px;font-size:1.1rem;font-weight:700" onclick="showFaseRole('norte')">🔵 Norte</button>
         <button class="btn bp" style="padding:18px;font-size:1.1rem;font-weight:700" onclick="showFaseRole('sul')">🟠 Sul</button>
       </div>
+      <button class="lrst" style="margin-top:14px" onclick="capaBack()">← Voltar à capa</button>
     </div>
 
     <!-- FASE 1: Escolher GOP ou CROP -->
@@ -4697,6 +4698,12 @@ function capaOpen(){const c=el('CAPA');if(!c||c._busy)return;c._busy=1;const L=e
   h.addEventListener('touchend',()=>{if(y0==null||c._busy)return;y0=null;if(dy<-70){capaOpen();}else{el('cp-h').style.transition='transform .3s';el('cp-h').style.transform='';_capaP(0,true);}});
   h.addEventListener('click',e=>{if(!('ontouchstart' in window))capaOpen();});
 })();
+function capaBack(){const c=el('CAPA');if(!c||c._busy)return;c._busy=1;const L=el('LS');
+  _capaP(1,false);c.classList.remove('fade');c.style.display='block';el('cp-bb').style.transition='none';el('cp-bb').style.opacity=0;el('cp-bb').style.transform='';el('cp-h').style.transform='';el('cp-d').style.opacity=1;
+  void c.offsetWidth;L.classList.remove('enter');
+  requestAnimationFrame(()=>{_capaP(0,true);});
+  setTimeout(()=>{const bb=el('cp-bb');bb.style.transition='opacity .3s';bb.style.opacity=1;},650);
+  setTimeout(()=>{c._busy=0;},950);}
 function doLogout(){ try{el('NFP').style.display='none';}catch(e){}
   CU=null; _sessPin=''; document.body.classList.remove('nova','home'); try{el('BK').style.display='none';}catch(e){} _loginGopId=null;
   el('LS').style.display='flex'; el('HD').style.display='none'; el('NV').style.display='none'; el('MN').style.display='none';
