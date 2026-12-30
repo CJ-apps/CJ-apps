@@ -230,7 +230,7 @@ body.nova.home{background:#FAF7F2}
   <span class="ni" data-s="organizacao" onclick="go('organizacao')" id="n-org" style="display:none">🧩 Organização</span>
 </div>
 
-<div id="BK"><button onclick="go('home')" aria-label="Início">←</button><span id="bk-t"></span></div>
+<div id="BK"><button onclick="go(window._bkT||'home')" aria-label="Voltar">←</button><span id="bk-t"></span></div>
 <div class="sec" id="s-home">
   <div id="hm-hero"><div class="hm-hi" id="hm-hi"></div><div class="hm-sub" id="hm-sub"></div><div id="hm-tiles"></div></div>
   <div id="hm-sheet"><div id="hm-go"></div><div class="hm-h">Resumo</div><div id="hm-stats"></div></div>
@@ -9347,6 +9347,7 @@ function novaUI(s){
   if(!CU) return;
   document.body.classList.add('nova');
   const home=s==='home';
+  window._bkT=window._bkNext||null; window._bkNext=null;
   document.body.classList.toggle('home',home);
   el('BK').style.display=home?'none':'flex';
   if(!home){ const ni=document.querySelector('.ni[data-s="'+s+'"]'); el('bk-t').textContent=ni?novaLabel(ni):''; }
@@ -9380,7 +9381,10 @@ async function novaStats(){
 
 
 
+let _dcMes=new Date().toISOString().slice(0,7);
+function dcMes(d){ const [y,m]=_dcMes.split('-').map(Number); const n=new Date(y,m-1+d,1); const nm=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0'); if(nm>new Date().toISOString().slice(0,7)) return; _dcMes=nm; rDashCrop(); }
 let _dcPer='30', _dcOrd='rank', _dcDe='', _dcAte='', _dcView='main', _dcD=[];
+function goSub(s,back){ window._bkNext=back; go(s); }
 function dcView(v){ _dcView=v; rDashCrop(); }
 function dcSet(k,v){ if(k==='per')_dcPer=v; else _dcOrd=v; if(k==='per'&&v==='custom'&&!_dcDe){ const n=new Date(); _dcAte=n.toISOString().slice(0,10); _dcDe=new Date(n.getTime()-30*864e5).toISOString().slice(0,10); } rDashCrop(); }
 function dcAplicar(){ const a=el('dc-de').value,b=el('dc-ate').value; if(!a||!b){ toast('Escolhe as duas datas.','w'); return; } if(a>b){ toast('A data inicial tem de ser anterior à final.','w'); return; } _dcDe=a; _dcAte=b; rDashCrop(); }
@@ -9393,10 +9397,14 @@ async function rDashCrop(){
   else if(_dcPer==='mes') from=new Date(now.getFullYear(),now.getMonth(),1); else if(_dcPer==='ano') from=new Date(now.getFullYear(),0,1); else from=new Date(now.getTime()-30*864e5);
   const gops=gopsDeRegiao(cropRegion()).filter(g=>(GOP_STORES[g]||[]).length);
   const lojasAll=gops.flatMap(g=>GOP_STORES[g]); const lj=lojasAll.join(',');
-  const [vis,tar,av]=await Promise.all([
+  const _mes=_dcMes, _m0=new Date(_mes+'-01T00:00:00'), _m1=new Date(_m0.getFullYear(),_m0.getMonth()+1,1);
+  const [vis,tar,av,visM,visAll]=await Promise.all([
     get('cj_visitas?select=loja,saved_by,created_at&created_at=gte.'+encodeURIComponent(from.toISOString())+(to?'&created_at=lt.'+encodeURIComponent(to.toISOString()):'')+'&limit=5000'),
     get('cj_tarefas?select=loja,prazo,estado&estado=eq.pendente&loja=in.('+lj+')&limit=2000'),
-    get('cj_equipamentos_avarias?select=loja,estado&estado=neq.resolvido&loja=in.('+lj+')&limit=2000')]);
+    get('cj_equipamentos_avarias?select=loja,estado&estado=neq.resolvido&loja=in.('+lj+')&limit=2000'),
+    get('cj_visitas?select=loja,saved_by,created_at&created_at=gte.'+encodeURIComponent(_m0.toISOString())+'&created_at=lt.'+encodeURIComponent(_m1.toISOString())+'&limit=5000'),
+    get('cj_visitas?select=loja,created_at&order=created_at.desc&limit=5000')]);
+  const ultV={}; visAll.forEach(v=>{ if(!ultV[v.loja]) ultV[v.loja]=v.created_at; });
   const hoje=now.toISOString().slice(0,10);
   const D=gops.map((g,i)=>{
     const nome=GOP_NAMES[g]||g, lojas=GOP_STORES[g], set=new Set(lojas);
@@ -9411,22 +9419,24 @@ async function rDashCrop(){
   if(_dcView==='faltam'){
     const tf=D.reduce((a,d)=>a+d.falta.length,0);
     let f='<button class="btn bs" style="margin-bottom:12px" onclick="dcView(\'main\')">← Dashboard</button><div class="hm-bh" style="font-size:1.05rem">🏪 Lojas por visitar</div><div class="hm-ok" style="margin:4px 0 12px">'+tf+' lojas ainda sem visita no período escolhido.</div>';
-    f+=[...D].sort((a,b)=>b.falta.length-a.falta.length).map(d=>'<div class="hm-blk"><div class="hm-bh"><span class="hm-dot" style="background:'+d.cor+'"></span>'+esc(d.nome)+' <span style="margin-left:auto;font-size:.8rem;color:var(--t2)">'+d.falta.length+' de '+d.tot+'</span></div>'+(d.falta.length?'<div style="display:flex;flex-wrap:wrap;gap:6px">'+d.falta.map(l=>'<span style="background:'+d.cor+'22;border:1px solid '+d.cor+'55;border-radius:99px;padding:5px 11px;font-size:.78rem;font-weight:600">'+esc(sn(l))+'</span>').join('')+'</div>':'<div class="hm-ok">✓ Todas as lojas visitadas</div>')+'</div>').join('');
+    f+=[...D].sort((a,b)=>b.falta.length-a.falta.length).map(d=>'<div class="hm-blk"><div class="hm-bh"><span class="hm-dot" style="background:'+d.cor+'"></span>'+esc(d.nome)+' <span style="margin-left:auto;font-size:.8rem;color:var(--t2)">'+d.falta.length+' de '+d.tot+'</span></div>'+(d.falta.length?d.falta.map(l=>{const u=ultV[l];const dias=u?Math.floor((Date.now()-new Date(u))/864e5):null;return '<div class="hm-row"><div><b>'+esc(sn(l))+'</b><br><span>'+(u?'Última visita: '+new Date(u).toLocaleDateString('pt-PT')+' (há '+dias+' dias)':'Nunca visitada')+'</span></div><div class="hm-hr" style="color:'+(u&&dias<45?'var(--grn)':'#a93226')+'">'+(u?dias+'d':'—')+'</div></div>';}).join(''):'<div class="hm-ok">✓ Todas as lojas visitadas</div>')+'</div>').join('');
     root.innerHTML=f; return;
   }
   const tv=D.reduce((a,d)=>a+d.vis,0), tc=D.reduce((a,d)=>a+d.cob,0), tt=D.reduce((a,d)=>a+d.tot,0), tn=D.reduce((a,d)=>a+d.nc,0);
   const mx=(k)=>Math.max(1,...D.map(d=>d[k]));
   const chip=(k,v,l,cur)=>'<button class="dc-chip'+(cur===v?' on':'')+'" onclick="dcSet(\''+k+'\',\''+v+'\')">'+l+'</button>';
   let h='<div class="dc-chips">'+chip('per','30','Últimos 30 dias',_dcPer)+chip('per','mes','Este mês',_dcPer)+chip('per','ano','Este ano',_dcPer)+chip('per','custom','📅 Datas',_dcPer)+'</div>'+(_dcPer==='custom'?'<div class="hm-blk" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;padding:12px"><label style="flex:1;font-size:.74rem;color:var(--t2)">De<input type="date" id="dc-de" value="'+_dcDe+'" style="width:100%;padding:10px;border:1px solid var(--br);border-radius:12px;font-family:inherit"></label><label style="flex:1;font-size:.74rem;color:var(--t2)">Até<input type="date" id="dc-ate" value="'+_dcAte+'" style="width:100%;padding:10px;border:1px solid var(--br);border-radius:12px;font-family:inherit"></label><button class="btn bp" style="padding:11px 16px" onclick="dcAplicar()">Aplicar</button></div>':'');
-  h+='<div class="dc-kpis"><div class="dc-k" onclick="go(\'historico\')"><b>'+tv+'</b><span>Visitas ›</span></div><div class="dc-k" onclick="dcView(\'faltam\')"><b>'+Math.round(100*tc/Math.max(1,tt))+'%</b><span>Lojas visitadas ›</span></div><div class="dc-k" onclick="go(\'alertas\')"><b>'+tn+'</b><span>NC por resolver ›</span></div></div>';
+  h+='<div class="dc-kpis"><div class="dc-k" onclick="goSub(\'historico\',\'dashboard\')"><b>'+tv+'</b><span>Visitas ›</span></div><div class="dc-k" onclick="dcView(\'faltam\')"><b>'+Math.round(100*tc/Math.max(1,tt))+'%</b><span>Lojas visitadas ›</span></div><div class="dc-k" onclick="goSub(\'alertas\',\'dashboard\')"><b>'+tn+'</b><span>NC por resolver ›</span></div></div>';
   h+='<div class="hm-blk"><div class="hm-bh">📊 Visitas por GOP</div>'+[...D].sort((a,b)=>b.vis-a.vis).map(d=>'<div class="dc-r"><div class="dc-n">'+esc(d.nome)+'</div><div class="dc-bar"><i style="width:'+Math.round(100*d.vis/mx('vis'))+'%;background:'+d.cor+'"></i></div><div class="dc-v">'+d.vis+'</div></div>').join('')+'</div>';
   h+='<div class="hm-blk"><div class="hm-bh">🏪 Lojas visitadas</div>'+[...D].sort((a,b)=>b.pct-a.pct).map(d=>'<div class="dc-r"><div class="dc-n">'+esc(d.nome)+'</div><div class="dc-bar"><i style="width:'+d.pct+'%;background:'+d.cor+'"></i></div><div class="dc-v">'+d.cob+'/'+d.tot+'</div></div>').join('')+'</div>';
   h+='<div class="hm-blk"><div class="hm-bh">🚨 Alertas por GOP</div>'+[...D].sort((a,b)=>(b.nc+b.av)-(a.nc+a.av)).map(d=>'<div class="dc-r"><div class="dc-n">'+esc(d.nome)+'</div><div class="dc-al"><span title="NC por resolver">NC <b>'+d.nc+'</b></span><span class="'+(d.atr?'bad':'')+'" title="Em atraso">Atraso <b>'+d.atr+'</b></span><span title="Avarias abertas">Avarias <b>'+d.av+'</b></span></div></div>').join('')+'</div>';
-  const mxv=Math.max(1,...D.map(d=>d.vis));
-  D.forEach(d=>{ d.score=Math.round(50*d.vis/mxv+50*d.pct/100); });
+  const MN=['Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+  const R2=gops.map((g,i)=>{ const nome=GOP_NAMES[g]||g, set=new Set(GOP_STORES[g]); const mv=visM.filter(v=>v.saved_by==='GOP — '+nome); const ls=new Set(mv.filter(v=>set.has(v.loja)).map(v=>v.loja));
+    const completo=ls.size===set.size&&set.size>0; return {nome,cor:ORG_CORES[i%ORG_CORES.length],vis:mv.length,cob:ls.size,tot:set.size,pts:mv.length*1+ls.size*2+(completo?10:0),completo}; });
   const medal=['🥇','🥈','🥉'];
-  h+='<div class="hm-blk"><div class="hm-bh">🏆 Ranking de GOPs</div><div class="hm-ok" style="margin-bottom:8px;font-size:.76rem">Pontuação até 100: metade pelo nº de visitas (completas e express, face ao GOP com mais visitas) e metade pela cobertura das lojas do GOP no período.</div>'
-    +[...D].sort((a,b)=>b.score-a.score||b.pct-a.pct||b.vis-a.vis).map((d,i)=>'<div class="dc-rk'+(i<3?' top':'')+'"><div class="dc-pos">'+(medal[i]||(i+1)+'º')+'</div><div class="dc-dot" style="background:'+d.cor+'">'+esc(d.nome.split(' ').map(x=>x[0]).slice(0,2).join(''))+'</div><div style="flex:1;min-width:0"><div class="dc-n" style="width:auto">'+esc(d.nome)+'</div><div style="font-size:.72rem;color:var(--t2)">'+d.vis+' visitas · '+d.cob+'/'+d.tot+' lojas</div></div><div class="dc-v" style="font-size:1rem;color:var(--ac)">'+d.score+' pts</div></div>').join('')+'</div>';
+  const _mm=_dcMes.split('-'); const noFut=_dcMes>=new Date().toISOString().slice(0,7);
+  h+='<div class="hm-blk"><div class="hm-bh">🏆 Ranking de GOPs</div><div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><button class="dc-chip" onclick="dcMes(-1)">‹</button><b style="font-family:Syne,sans-serif">'+MN[Number(_mm[1])-1]+' '+_mm[0]+'</b><button class="dc-chip" onclick="dcMes(1)" '+(noFut?'disabled style="opacity:.35"':'')+'>›</button></div><div class="hm-ok" style="margin-bottom:8px;font-size:.76rem">Pontos do mês, sem limite: 1 por visita (completa ou express), 2 por cada loja diferente visitada e +10 se o GOP visitar todas as suas lojas.</div>'
+    +[...R2].sort((a,b)=>b.pts-a.pts||b.cob-a.cob||b.vis-a.vis).map((d,i)=>'<div class="dc-rk'+(i<3?' top':'')+'"><div class="dc-pos">'+(medal[i]||(i+1)+'º')+'</div><div class="dc-dot" style="background:'+d.cor+'">'+esc(d.nome.split(' ').map(x=>x[0]).slice(0,2).join(''))+'</div><div style="flex:1;min-width:0"><div class="dc-n" style="width:auto">'+esc(d.nome)+'</div><div style="font-size:.72rem;color:var(--t2)">'+d.vis+' visitas · '+d.cob+'/'+d.tot+' lojas'+(d.completo?' · ✓ todas':'')+'</div></div><div class="dc-v" style="font-size:1rem;color:var(--ac)">'+d.pts+' pts</div></div>').join('')+'</div>';
   root.innerHTML=h;
 }
 function _eqSeenKey(){return 'cj_eq_seen_'+((CU&&CU.region)||'sul');}
