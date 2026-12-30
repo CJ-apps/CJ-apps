@@ -74,6 +74,21 @@ body.nova .card{border-radius:16px}
 .hm-row{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:8px 0;border-top:1px solid var(--br);font-size:.88rem}
 .hm-row span{font-size:.8rem;color:var(--t2)}.hm-hr{font-weight:700;color:var(--grn);font-size:.82rem}
 .hm-alert{background:#fff4e8;border:2px solid #d9763a}
+
+.dc-chips{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.dc-chip{border:1px solid var(--br);background:#fff;color:var(--t2);border-radius:99px;padding:8px 14px;font-size:.8rem;font-weight:700;box-shadow:0 3px 0 #e0d2bb;font-family:inherit}
+.dc-chip.on{background:linear-gradient(180deg,#d9763a,#b5572a);color:#fff;border-color:#b5572a;box-shadow:0 3px 0 #8a3f19}
+.dc-kpis{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-bottom:14px}
+.dc-k{background:linear-gradient(180deg,#d9763a,#b5572a);color:#fff;border-radius:18px;padding:14px 8px;text-align:center;box-shadow:0 5px 0 #8a3f19,0 9px 14px rgba(90,40,10,.25)}
+.dc-k b{display:block;font-family:'Syne',sans-serif;font-size:1.6rem;line-height:1.1}.dc-k span{font-size:.7rem;opacity:.9}
+.dc-r{display:flex;align-items:center;gap:10px;padding:6px 0}
+.dc-n{font-size:.82rem;font-weight:600;width:112px;flex:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.dc-bar{flex:1;height:14px;background:#f0e8da;border-radius:99px;overflow:hidden}.dc-bar i{display:block;height:100%;border-radius:99px;min-width:3px}
+.dc-v{font-size:.8rem;font-weight:700;min-width:44px;text-align:right}
+.dc-al{flex:1;display:flex;gap:6px;justify-content:flex-end;flex-wrap:wrap}.dc-al span{background:#f6efe3;border-radius:99px;padding:4px 9px;font-size:.72rem;color:var(--t2)}.dc-al span.bad{background:#fbe4e0;color:#a93226}
+.dc-rk{display:flex;align-items:center;gap:10px;padding:9px 6px;border-top:1px solid var(--br)}.dc-rk.top{background:#fff8ee;border-radius:12px}
+.dc-pos{width:34px;text-align:center;font-size:1.2rem;font-weight:800}
+.dc-dot{width:32px;height:32px;border-radius:50%;color:#fff;font-size:.72rem;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 rgba(0,0,0,.2)}
 #s-home{background:#FAF7F2}
 body.nova #MN .card{border-radius:18px;box-shadow:0 4px 0 #e0d2bb,0 8px 14px rgba(90,60,30,.12)}
 body.nova #MN .sec.on>div[style*='border-radius'],body.nova #MN .sec.on>div>div[style*='border-radius']{box-shadow:0 4px 0 #e0d2bb,0 8px 14px rgba(90,60,30,.12)}
@@ -326,7 +341,8 @@ body.nova.home{background:#FAF7F2}
 
 <div class="sec on" id="s-dashboard">
   <div class="pt">Dashboard</div>
-  <div class="ps">Pendentes em aberto nas lojas</div>
+  <div class="ps" id="dash-ps">Pendentes em aberto nas lojas</div>
+  <div id="dc-root" style="display:none"></div>
   <!-- ALERTAS SISTÉMICOS — só visível para a CROP -->
   <div id="crop-alertas-sistemicos" style="display:none;margin-bottom:14px"></div>
   <!-- ARQUIVO — alerta de registos antigos para CROP -->
@@ -8778,6 +8794,11 @@ function toggleDashFolder(id){
 }
 
 async function rDashboard(){
+  const _sec=el('s-dashboard'), _crop=!!(CU&&CU.role==='crop');
+  [..._sec.children].forEach(c=>{ if(c.classList.contains('pt')||c.id==='dash-ps'||c.id==='dc-root')return; c.style.visibility=_crop?'hidden':''; c.style.position=_crop?'absolute':''; c.style.height=_crop?'0':''; c.style.overflow=_crop?'hidden':''; c.style.margin=_crop?'0':''; });
+  el('dc-root').style.display=_crop?'block':'none';
+  if(_crop){ el('dash-ps').textContent='Desempenho dos GOPs'; return rDashCrop(); }
+  el('dash-ps').textContent='Pendentes em aberto nas lojas';
   loadCalDashHoje();
   const resumoEl = document.getElementById('dash-resumo');
   const listEl = document.getElementById('dash-pendentes-list');
@@ -9357,6 +9378,45 @@ async function novaStats(){
 }
 
 
+
+let _dcPer='30', _dcOrd='vis';
+function dcSet(k,v){ if(k==='per')_dcPer=v; else _dcOrd=v; rDashCrop(); }
+async function rDashCrop(){
+  const root=el('dc-root'); root.innerHTML='<div class="hm-ld" style="padding:16px;color:var(--t2)">A carregar…</div>';
+  const H={apikey:SK,Authorization:'Bearer '+SK};
+  const get=(u)=>fetch(SB+'/rest/v1/'+u,{headers:H}).then(r=>r.ok?r.json():[]).catch(()=>[]);
+  const now=new Date(); let from;
+  if(_dcPer==='mes') from=new Date(now.getFullYear(),now.getMonth(),1); else if(_dcPer==='ano') from=new Date(now.getFullYear(),0,1); else from=new Date(now.getTime()-30*864e5);
+  const gops=gopsDeRegiao(cropRegion()).filter(g=>(GOP_STORES[g]||[]).length);
+  const lojasAll=gops.flatMap(g=>GOP_STORES[g]); const lj=lojasAll.join(',');
+  const [vis,tar,av]=await Promise.all([
+    get('cj_visitas?select=loja,saved_by,created_at&created_at=gte.'+encodeURIComponent(from.toISOString())+'&limit=5000'),
+    get('cj_tarefas?select=loja,prazo,estado&estado=eq.pendente&loja=in.('+lj+')&limit=2000'),
+    get('cj_equipamentos_avarias?select=loja,estado&estado=neq.resolvido&loja=in.('+lj+')&limit=2000')]);
+  const hoje=now.toISOString().slice(0,10);
+  const D=gops.map((g,i)=>{
+    const nome=GOP_NAMES[g]||g, lojas=GOP_STORES[g], set=new Set(lojas);
+    const mv=vis.filter(v=>v.saved_by==='GOP — '+nome);
+    const vl=new Set(mv.filter(v=>set.has(v.loja)).map(v=>v.loja));
+    const t=tar.filter(x=>set.has(x.loja));
+    return {id:g,nome,cor:ORG_CORES[i%ORG_CORES.length],vis:mv.length,cob:vl.size,tot:lojas.length,pct:Math.round(100*vl.size/lojas.length),
+      nc:t.length,atr:t.filter(x=>x.prazo&&x.prazo<hoje).length,av:av.filter(x=>set.has(x.loja)).length};
+  });
+  const tv=D.reduce((a,d)=>a+d.vis,0), tc=D.reduce((a,d)=>a+d.cob,0), tt=D.reduce((a,d)=>a+d.tot,0), tn=D.reduce((a,d)=>a+d.nc,0);
+  const mx=(k)=>Math.max(1,...D.map(d=>d[k]));
+  const chip=(k,v,l,cur)=>'<button class="dc-chip'+(cur===v?' on':'')+'" onclick="dcSet(\''+k+'\',\''+v+'\')">'+l+'</button>';
+  let h='<div class="dc-chips">'+chip('per','30','Últimos 30 dias',_dcPer)+chip('per','mes','Este mês',_dcPer)+chip('per','ano','Este ano',_dcPer)+'</div>';
+  h+='<div class="dc-kpis"><div class="dc-k"><b>'+tv+'</b><span>Visitas</span></div><div class="dc-k"><b>'+Math.round(100*tc/Math.max(1,tt))+'%</b><span>Lojas visitadas</span></div><div class="dc-k"><b>'+tn+'</b><span>NC por resolver</span></div></div>';
+  h+='<div class="hm-blk"><div class="hm-bh">📊 Visitas por GOP</div>'+[...D].sort((a,b)=>b.vis-a.vis).map(d=>'<div class="dc-r"><div class="dc-n">'+esc(d.nome)+'</div><div class="dc-bar"><i style="width:'+Math.round(100*d.vis/mx('vis'))+'%;background:'+d.cor+'"></i></div><div class="dc-v">'+d.vis+'</div></div>').join('')+'</div>';
+  h+='<div class="hm-blk"><div class="hm-bh">🏪 Lojas visitadas</div>'+[...D].sort((a,b)=>b.pct-a.pct).map(d=>'<div class="dc-r"><div class="dc-n">'+esc(d.nome)+'</div><div class="dc-bar"><i style="width:'+d.pct+'%;background:'+d.cor+'"></i></div><div class="dc-v">'+d.cob+'/'+d.tot+'</div></div>').join('')+'</div>';
+  h+='<div class="hm-blk"><div class="hm-bh">🚨 Alertas por GOP</div>'+[...D].sort((a,b)=>(b.nc+b.av)-(a.nc+a.av)).map(d=>'<div class="dc-r"><div class="dc-n">'+esc(d.nome)+'</div><div class="dc-al"><span title="NC por resolver">NC <b>'+d.nc+'</b></span><span class="'+(d.atr?'bad':'')+'" title="Em atraso">Atraso <b>'+d.atr+'</b></span><span title="Avarias abertas">Avarias <b>'+d.av+'</b></span></div></div>').join('')+'</div>';
+  const ord={vis:(a,b)=>b.vis-a.vis||b.pct-a.pct,cob:(a,b)=>b.pct-a.pct||b.vis-a.vis,nc:(a,b)=>(a.nc+a.atr)-(b.nc+b.atr)||b.vis-a.vis};
+  const val={vis:d=>d.vis+' visitas',cob:d=>d.pct+'% lojas',nc:d=>(d.nc+d.atr)+' NC/atrasos'};
+  const medal=['🥇','🥈','🥉'];
+  h+='<div class="hm-blk"><div class="hm-bh">🏆 Ranking de GOPs</div><div class="dc-chips" style="margin-bottom:10px">'+chip('ord','vis','Mais visitas',_dcOrd)+chip('ord','cob','Mais cobertura',_dcOrd)+chip('ord','nc','Menos NC',_dcOrd)+'</div>'
+    +[...D].sort(ord[_dcOrd]).map((d,i)=>'<div class="dc-rk'+(i<3?' top':'')+'"><div class="dc-pos">'+(medal[i]||(i+1)+'º')+'</div><div class="dc-dot" style="background:'+d.cor+'">'+esc(d.nome.split(' ').map(x=>x[0]).slice(0,2).join(''))+'</div><div class="dc-n" style="flex:1">'+esc(d.nome)+'</div><div class="dc-v">'+val[_dcOrd](d)+'</div></div>').join('')+'</div>';
+  root.innerHTML=h;
+}
 function _eqSeenKey(){return 'cj_eq_seen_'+((CU&&CU.region)||'sul');}
 function novaEqVisto(){try{localStorage.setItem(_eqSeenKey(),new Date().toISOString());}catch(e){}}
 async function novaStatsCrop(){
