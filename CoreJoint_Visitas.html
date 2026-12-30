@@ -9379,18 +9379,20 @@ async function novaStats(){
 
 
 
-let _dcPer='30', _dcOrd='vis';
-function dcSet(k,v){ if(k==='per')_dcPer=v; else _dcOrd=v; rDashCrop(); }
+let _dcPer='30', _dcOrd='rank', _dcDe='', _dcAte='';
+function dcSet(k,v){ if(k==='per')_dcPer=v; else _dcOrd=v; if(k==='per'&&v==='custom'&&!_dcDe){ const n=new Date(); _dcAte=n.toISOString().slice(0,10); _dcDe=new Date(n.getTime()-30*864e5).toISOString().slice(0,10); } rDashCrop(); }
+function dcAplicar(){ const a=el('dc-de').value,b=el('dc-ate').value; if(!a||!b){ toast('Escolhe as duas datas.','w'); return; } if(a>b){ toast('A data inicial tem de ser anterior à final.','w'); return; } _dcDe=a; _dcAte=b; rDashCrop(); }
 async function rDashCrop(){
   const root=el('dc-root'); root.innerHTML='<div class="hm-ld" style="padding:16px;color:var(--t2)">A carregar…</div>';
   const H={apikey:SK,Authorization:'Bearer '+SK};
   const get=(u)=>fetch(SB+'/rest/v1/'+u,{headers:H}).then(r=>r.ok?r.json():[]).catch(()=>[]);
-  const now=new Date(); let from;
-  if(_dcPer==='mes') from=new Date(now.getFullYear(),now.getMonth(),1); else if(_dcPer==='ano') from=new Date(now.getFullYear(),0,1); else from=new Date(now.getTime()-30*864e5);
+  const now=new Date(); let from, to=null;
+  if(_dcPer==='custom'&&_dcDe&&_dcAte){ from=new Date(_dcDe+'T00:00:00'); to=new Date(new Date(_dcAte+'T00:00:00').getTime()+864e5); }
+  else if(_dcPer==='mes') from=new Date(now.getFullYear(),now.getMonth(),1); else if(_dcPer==='ano') from=new Date(now.getFullYear(),0,1); else from=new Date(now.getTime()-30*864e5);
   const gops=gopsDeRegiao(cropRegion()).filter(g=>(GOP_STORES[g]||[]).length);
   const lojasAll=gops.flatMap(g=>GOP_STORES[g]); const lj=lojasAll.join(',');
   const [vis,tar,av]=await Promise.all([
-    get('cj_visitas?select=loja,saved_by,created_at&created_at=gte.'+encodeURIComponent(from.toISOString())+'&limit=5000'),
+    get('cj_visitas?select=loja,saved_by,created_at&created_at=gte.'+encodeURIComponent(from.toISOString())+(to?'&created_at=lt.'+encodeURIComponent(to.toISOString()):'')+'&limit=5000'),
     get('cj_tarefas?select=loja,prazo,estado&estado=eq.pendente&loja=in.('+lj+')&limit=2000'),
     get('cj_equipamentos_avarias?select=loja,estado&estado=neq.resolvido&loja=in.('+lj+')&limit=2000')]);
   const hoje=now.toISOString().slice(0,10);
@@ -9405,16 +9407,16 @@ async function rDashCrop(){
   const tv=D.reduce((a,d)=>a+d.vis,0), tc=D.reduce((a,d)=>a+d.cob,0), tt=D.reduce((a,d)=>a+d.tot,0), tn=D.reduce((a,d)=>a+d.nc,0);
   const mx=(k)=>Math.max(1,...D.map(d=>d[k]));
   const chip=(k,v,l,cur)=>'<button class="dc-chip'+(cur===v?' on':'')+'" onclick="dcSet(\''+k+'\',\''+v+'\')">'+l+'</button>';
-  let h='<div class="dc-chips">'+chip('per','30','Últimos 30 dias',_dcPer)+chip('per','mes','Este mês',_dcPer)+chip('per','ano','Este ano',_dcPer)+'</div>';
+  let h='<div class="dc-chips">'+chip('per','30','Últimos 30 dias',_dcPer)+chip('per','mes','Este mês',_dcPer)+chip('per','ano','Este ano',_dcPer)+chip('per','custom','📅 Datas',_dcPer)+'</div>'+(_dcPer==='custom'?'<div class="hm-blk" style="display:flex;gap:8px;align-items:end;flex-wrap:wrap;padding:12px"><label style="flex:1;font-size:.74rem;color:var(--t2)">De<input type="date" id="dc-de" value="'+_dcDe+'" style="width:100%;padding:10px;border:1px solid var(--br);border-radius:12px;font-family:inherit"></label><label style="flex:1;font-size:.74rem;color:var(--t2)">Até<input type="date" id="dc-ate" value="'+_dcAte+'" style="width:100%;padding:10px;border:1px solid var(--br);border-radius:12px;font-family:inherit"></label><button class="btn bp" style="padding:11px 16px" onclick="dcAplicar()">Aplicar</button></div>':'');
   h+='<div class="dc-kpis"><div class="dc-k"><b>'+tv+'</b><span>Visitas</span></div><div class="dc-k"><b>'+Math.round(100*tc/Math.max(1,tt))+'%</b><span>Lojas visitadas</span></div><div class="dc-k"><b>'+tn+'</b><span>NC por resolver</span></div></div>';
   h+='<div class="hm-blk"><div class="hm-bh">📊 Visitas por GOP</div>'+[...D].sort((a,b)=>b.vis-a.vis).map(d=>'<div class="dc-r"><div class="dc-n">'+esc(d.nome)+'</div><div class="dc-bar"><i style="width:'+Math.round(100*d.vis/mx('vis'))+'%;background:'+d.cor+'"></i></div><div class="dc-v">'+d.vis+'</div></div>').join('')+'</div>';
   h+='<div class="hm-blk"><div class="hm-bh">🏪 Lojas visitadas</div>'+[...D].sort((a,b)=>b.pct-a.pct).map(d=>'<div class="dc-r"><div class="dc-n">'+esc(d.nome)+'</div><div class="dc-bar"><i style="width:'+d.pct+'%;background:'+d.cor+'"></i></div><div class="dc-v">'+d.cob+'/'+d.tot+'</div></div>').join('')+'</div>';
   h+='<div class="hm-blk"><div class="hm-bh">🚨 Alertas por GOP</div>'+[...D].sort((a,b)=>(b.nc+b.av)-(a.nc+a.av)).map(d=>'<div class="dc-r"><div class="dc-n">'+esc(d.nome)+'</div><div class="dc-al"><span title="NC por resolver">NC <b>'+d.nc+'</b></span><span class="'+(d.atr?'bad':'')+'" title="Em atraso">Atraso <b>'+d.atr+'</b></span><span title="Avarias abertas">Avarias <b>'+d.av+'</b></span></div></div>').join('')+'</div>';
-  const ord={vis:(a,b)=>b.vis-a.vis||b.pct-a.pct,cob:(a,b)=>b.pct-a.pct||b.vis-a.vis,nc:(a,b)=>(a.nc+a.atr)-(b.nc+b.atr)||b.vis-a.vis};
-  const val={vis:d=>d.vis+' visitas',cob:d=>d.pct+'% lojas',nc:d=>(d.nc+d.atr)+' NC/atrasos'};
+  const mxv=Math.max(1,...D.map(d=>d.vis));
+  D.forEach(d=>{ d.score=Math.round(50*d.vis/mxv+50*d.pct/100); });
   const medal=['🥇','🥈','🥉'];
-  h+='<div class="hm-blk"><div class="hm-bh">🏆 Ranking de GOPs</div><div class="dc-chips" style="margin-bottom:10px">'+chip('ord','vis','Mais visitas',_dcOrd)+chip('ord','cob','Mais cobertura',_dcOrd)+chip('ord','nc','Menos NC',_dcOrd)+'</div>'
-    +[...D].sort(ord[_dcOrd]).map((d,i)=>'<div class="dc-rk'+(i<3?' top':'')+'"><div class="dc-pos">'+(medal[i]||(i+1)+'º')+'</div><div class="dc-dot" style="background:'+d.cor+'">'+esc(d.nome.split(' ').map(x=>x[0]).slice(0,2).join(''))+'</div><div class="dc-n" style="flex:1">'+esc(d.nome)+'</div><div class="dc-v">'+val[_dcOrd](d)+'</div></div>').join('')+'</div>';
+  h+='<div class="hm-blk"><div class="hm-bh">🏆 Ranking de GOPs</div><div class="hm-ok" style="margin-bottom:8px;font-size:.76rem">Pontuação até 100: metade pelo nº de visitas (completas e express, face ao GOP com mais visitas) e metade pela cobertura das lojas do GOP no período.</div>'
+    +[...D].sort((a,b)=>b.score-a.score||b.pct-a.pct||b.vis-a.vis).map((d,i)=>'<div class="dc-rk'+(i<3?' top':'')+'"><div class="dc-pos">'+(medal[i]||(i+1)+'º')+'</div><div class="dc-dot" style="background:'+d.cor+'">'+esc(d.nome.split(' ').map(x=>x[0]).slice(0,2).join(''))+'</div><div style="flex:1;min-width:0"><div class="dc-n" style="width:auto">'+esc(d.nome)+'</div><div style="font-size:.72rem;color:var(--t2)">'+d.vis+' visitas · '+d.cob+'/'+d.tot+' lojas</div></div><div class="dc-v" style="font-size:1rem;color:var(--ac)">'+d.score+' pts</div></div>').join('')+'</div>';
   root.innerHTML=h;
 }
 function _eqSeenKey(){return 'cj_eq_seen_'+((CU&&CU.region)||'sul');}
