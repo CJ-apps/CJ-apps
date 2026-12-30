@@ -9364,9 +9364,11 @@ async function novaStatsCrop(){
   const lojas=(STORES||[]).join(','); const H={apikey:SK,Authorization:'Bearer '+SK};
   const get=(u)=>fetch(SB+'/rest/v1/'+u,{headers:H}).then(r=>r.ok?r.json():[]).catch(()=>[]);
   const hoje=new Date().toISOString().slice(0,10);
-  const [ras,av]=await Promise.all([
+  const _d=new Date(),dd=String(_d.getDate()).padStart(2,'0')+'/'+String(_d.getMonth()+1).padStart(2,'0')+'/'+_d.getFullYear();
+  const [ras,av,fim]=await Promise.all([
     get('cj_visitas_rascunhos?select=loja,saved_by,hora_inicio,data'),
-    get('cj_equipamentos_avarias?select=loja,equip_label,orcamento,validacao,estado,created_at,updated_at&estado=neq.resolvido&loja=in.('+lojas+')&limit=500')]);
+    get('cj_equipamentos_avarias?select=loja,equip_label,orcamento,validacao,estado,created_at,updated_at&estado=neq.resolvido&loja=in.('+lojas+')&limit=500'),
+    get('cj_visitas?select=loja,saved_by,created_at&data=eq.'+encodeURIComponent(dd)+'&loja=in.('+lojas+')&order=created_at.desc&limit=50')]);
   const emV=ras.filter(r=>(r.data||'').slice(0,10)===hoje&&r.saved_by&&r.saved_by.indexOf('GOP')===0&&(STORES||[]).indexOf(r.loja)>=0);
   let seen='1970-01-01'; try{seen=localStorage.getItem(_eqSeenKey())||seen;}catch(e){}
   const novas=av.filter(x=>x.created_at>seen);
@@ -9375,6 +9377,8 @@ async function novaStatsCrop(){
   h+='<div class="hm-blk"><div class="hm-bh"><span class="hm-dot" style="background:'+(emV.length?'#5C7A5C':'#c9bba3')+'"></span>GOPs em visita</div>';
   if(!emV.length) h+='<div class="hm-ok">Nenhum GOP em visita neste momento.</div>';
   else h+=emV.map(r=>'<div class="hm-row"><div><b>'+escH((r.saved_by||'').replace('GOP — ',''))+'</b><br><span>'+escH(sn(r.loja))+'</span></div><div class="hm-hr">🕐 '+escH((r.hora_inicio||'').slice(0,5)||'—')+'</div></div>').join('');
+  const fimH=fim.filter(r=>(r.saved_by||'').indexOf('GOP')===0);
+  if(fimH.length){ h+='<div class="hm-bh" style="margin-top:12px"><span class="hm-dot" style="background:#b5572a"></span>Terminadas hoje</div>'+fimH.map(r=>'<div class="hm-row"><div><b>'+escH((r.saved_by||'').replace('GOP — ',''))+'</b><br><span>'+escH(sn(r.loja))+'</span></div><div class="hm-hr" style="color:#b5572a">✓ '+new Date(r.created_at).toLocaleTimeString('pt-PT',{hour:'2-digit',minute:'2-digit'})+'</div></div>').join(''); }
   h+='</div>';
   const nEq=novas.length+orc.length;
   if(nEq){
