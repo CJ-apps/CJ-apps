@@ -230,7 +230,7 @@ body.nova.home{background:#FAF7F2}
   <span class="ni" data-s="organizacao" onclick="go('organizacao')" id="n-org" style="display:none">🧩 Organização</span>
 </div>
 
-<div id="BK"><button onclick="go(window._bkT||'home')" aria-label="Voltar">←</button><span id="bk-t"></span></div>
+<div id="BK"><button onclick="if(window._bkFn){window._bkFn();}else{go(window._bkT||'home');}" aria-label="Voltar">←</button><span id="bk-t"></span></div>
 <div class="sec" id="s-home">
   <div id="hm-hero"><div class="hm-hi" id="hm-hi"></div><div class="hm-sub" id="hm-sub"></div><div id="hm-tiles"></div></div>
   <div id="hm-sheet"><div id="hm-go"></div><div class="hm-h">Resumo</div><div id="hm-stats"></div></div>
@@ -9347,7 +9347,7 @@ function novaUI(s){
   if(!CU) return;
   document.body.classList.add('nova');
   const home=s==='home';
-  window._bkT=window._bkNext||null; window._bkNext=null;
+  window._bkT=window._bkNext||null; window._bkNext=null; window._bkFn=null;
   document.body.classList.toggle('home',home);
   el('BK').style.display=home?'none':'flex';
   if(!home){ const ni=document.querySelector('.ni[data-s="'+s+'"]'); el('bk-t').textContent=ni?novaLabel(ni):''; }
@@ -9385,7 +9385,7 @@ let _dcMes=new Date().toISOString().slice(0,7);
 function dcMes(d){ const [y,m]=_dcMes.split('-').map(Number); const n=new Date(y,m-1+d,1); const nm=n.getFullYear()+'-'+String(n.getMonth()+1).padStart(2,'0'); if(nm>new Date().toISOString().slice(0,7)) return; _dcMes=nm; rDashCrop(); }
 let _dcPer='30', _dcOrd='rank', _dcDe='', _dcAte='', _dcView='main', _dcD=[];
 function goSub(s,back){ window._bkNext=back; go(s); }
-function dcView(v){ _dcView=v; rDashCrop(); }
+function dcView(v){ _dcView=v; window._bkFn=(v==='faltam')?function(){ window._bkFn=null; dcView('main'); }:null; window.scrollTo(0,0); rDashCrop(); }
 function dcSet(k,v){ if(k==='per')_dcPer=v; else _dcOrd=v; if(k==='per'&&v==='custom'&&!_dcDe){ const n=new Date(); _dcAte=n.toISOString().slice(0,10); _dcDe=new Date(n.getTime()-30*864e5).toISOString().slice(0,10); } rDashCrop(); }
 function dcAplicar(){ const a=el('dc-de').value,b=el('dc-ate').value; if(!a||!b){ toast('Escolhe as duas datas.','w'); return; } if(a>b){ toast('A data inicial tem de ser anterior à final.','w'); return; } _dcDe=a; _dcAte=b; rDashCrop(); }
 async function rDashCrop(){
@@ -9414,12 +9414,13 @@ async function rDashCrop(){
     return {id:g,nome,cor:ORG_CORES[i%ORG_CORES.length],vis:mv.length,cob:vl.size,tot:lojas.length,pct:Math.round(100*vl.size/lojas.length),
       nc:t.length,atr:t.filter(x=>x.prazo&&x.prazo<hoje).length,av:av.filter(x=>set.has(x.loja)).length};
   });
-  D.forEach(d=>{ const set=new Set(GOP_STORES[d.id]); d.vl=[...new Set(vis.filter(v=>v.saved_by==='GOP — '+d.nome&&set.has(v.loja)).map(v=>v.loja))]; d.falta=GOP_STORES[d.id].filter(l=>d.vl.indexOf(l)<0); });
+  const _i0=new Date(now.getFullYear(),now.getMonth(),1).toISOString(); const visMes=new Set(visAll.filter(v=>v.created_at>=_i0).map(v=>v.loja));
+  D.forEach(d=>{ const set=new Set(GOP_STORES[d.id]); d.vl=[...new Set(vis.filter(v=>v.saved_by==='GOP — '+d.nome&&set.has(v.loja)).map(v=>v.loja))]; d.falta=GOP_STORES[d.id].filter(l=>!visMes.has(l)); });
   _dcD=D;
   if(_dcView==='faltam'){
     const tf=D.reduce((a,d)=>a+d.falta.length,0);
-    let f='<button class="btn bs" style="margin-bottom:12px" onclick="dcView(\'main\')">← Dashboard</button><div class="hm-bh" style="font-size:1.05rem">🏪 Lojas por visitar</div><div class="hm-ok" style="margin:4px 0 12px">'+tf+' lojas ainda sem visita no período escolhido.</div>';
-    f+=[...D].sort((a,b)=>b.falta.length-a.falta.length).map(d=>'<div class="hm-blk"><div class="hm-bh"><span class="hm-dot" style="background:'+d.cor+'"></span>'+esc(d.nome)+' <span style="margin-left:auto;font-size:.8rem;color:var(--t2)">'+d.falta.length+' de '+d.tot+'</span></div>'+(d.falta.length?d.falta.map(l=>{const u=ultV[l];const dias=u?Math.floor((Date.now()-new Date(u))/864e5):null;return '<div class="hm-row"><div><b>'+esc(sn(l))+'</b><br><span>'+(u?'Última visita: '+new Date(u).toLocaleDateString('pt-PT')+' (há '+dias+' dias)':'Nunca visitada')+'</span></div><div class="hm-hr" style="color:'+(u&&dias<45?'var(--grn)':'#a93226')+'">'+(u?dias+'d':'—')+'</div></div>';}).join(''):'<div class="hm-ok">✓ Todas as lojas visitadas</div>')+'</div>').join('');
+    let f='<div class="hm-bh" style="font-size:1.05rem">🏪 Lojas por visitar este mês</div><div class="hm-ok" style="margin:4px 0 12px">'+tf+' lojas ainda sem visita este mês.</div>';
+    f+=[...D].sort((a,b)=>b.falta.length-a.falta.length).map(d=>'<div class="hm-blk"><div class="hm-bh"><span class="hm-dot" style="background:'+d.cor+'"></span>'+esc(d.nome)+' <span style="margin-left:auto;font-size:.8rem;color:var(--t2)">'+d.falta.length+' de '+d.tot+'</span></div>'+(d.falta.length?'<div style="display:flex;flex-wrap:wrap;gap:6px">'+d.falta.map(l=>'<span style="background:'+d.cor+'22;border:1px solid '+d.cor+'55;border-radius:99px;padding:6px 12px;font-size:.82rem;font-weight:600">'+esc(sn(l))+'</span>').join('')+'</div>':'<div class="hm-ok">✓ Todas as lojas visitadas este mês</div>')+'</div>').join('');
     root.innerHTML=f; return;
   }
   const tv=D.reduce((a,d)=>a+d.vis,0), tc=D.reduce((a,d)=>a+d.cob,0), tt=D.reduce((a,d)=>a+d.tot,0), tn=D.reduce((a,d)=>a+d.nc,0);
