@@ -90,6 +90,26 @@ body.nova .card{border-radius:16px}
 .dc-rk{display:flex;align-items:center;gap:10px;padding:9px 6px;border-top:1px solid var(--br)}.dc-rk.top{background:#fff8ee;border-radius:12px}
 .dc-pos{width:34px;text-align:center;font-size:1.2rem;font-weight:800}
 .dc-dot{width:32px;height:32px;border-radius:50%;color:#fff;font-size:.72rem;font-weight:800;display:flex;align-items:center;justify-content:center;box-shadow:0 2px 0 rgba(0,0,0,.2)}
+
+.st-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid var(--br);font-size:.9rem;font-weight:600}
+.st-row:first-of-type{border-top:0}.st-row small{font-weight:400;color:var(--t2);font-size:.76rem}
+.st-soon{font-size:.72rem;background:var(--sf2);color:var(--t2);border-radius:99px;padding:5px 10px;white-space:nowrap}
+.st-sw{appearance:none;-webkit-appearance:none;width:52px;height:30px;border-radius:99px;background:#d8ccb8;position:relative;flex:none;transition:.2s;cursor:pointer}
+.st-sw::after{content:'';position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 2px 4px rgba(0,0,0,.3);transition:.2s}
+.st-sw:checked{background:var(--ac)}.st-sw:checked::after{left:25px}
+body.dark{--bg:#1c1712;--bg2:#26201a;--sf:#2a231c;--sf2:#352c23;--br:#453a2e;--tx:#f3ece1;--t2:#c9bca8;--t3:#8d7f6b;--acl:#3b2a1f;color-scheme:dark}
+body.dark,body.dark.home{background:#1c1712}
+body.dark #s-home,body.dark #MN{background:#1c1712}
+body.dark .hm-blk,body.dark .dc-chip,body.dark .hm-c{background:var(--sf);border-color:var(--br);box-shadow:0 4px 0 #120e0a}
+body.dark .hm-alert{background:#3a2616}
+body.dark .dc-bar{background:#3a3126}
+body.dark .dc-rk.top{background:#33281c}
+body.dark #s-home .hm-sheet,body.dark #hm-sheet{background:#1c1712}
+body.dark input,body.dark select,body.dark textarea{background:var(--sf2);color:var(--tx);border-color:var(--br)}
+body.dark #hm-hero{background:linear-gradient(180deg,#8c431f 0%,#a85a2c 40%,#4a2c1a 75%,#1c1712 100%)}
+body.dark .card,body.dark .sc,body.dark .ic{background:var(--sf)}
+body.dark #MN .bs,body.dark #LS .btn.bs{background:linear-gradient(180deg,#3a3026,#2f261d)!important;color:var(--tx)!important;box-shadow:0 4px 0 #120e0a!important;border-color:var(--br)}
+body.dark .dc-chip.on{color:#fff}
 #s-home{background:#FAF7F2}
 body.nova #MN .card{border-radius:18px;box-shadow:0 4px 0 #e0d2bb,0 8px 14px rgba(90,60,30,.12)}
 body.nova #MN .sec.on>div[style*='border-radius'],body.nova #MN .sec.on>div>div[style*='border-radius']{box-shadow:0 4px 0 #e0d2bb,0 8px 14px rgba(90,60,30,.12)}
@@ -207,15 +227,11 @@ body.nova.home{background:#FAF7F2}
   </div>
 </div>
 
-<div id="NFP" style="display:none;position:fixed;top:52px;right:8px;left:8px;max-width:380px;margin-left:auto;background:var(--sf);border:1px solid var(--br);border-radius:12px;padding:14px;z-index:150;box-shadow:0 8px 30px rgba(0,0,0,.18)">
-  <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:8px"><b style="font-family:'Syne',sans-serif">Notificações</b><button class="mx" onclick="nfToggle()" style="min-width:40px;min-height:40px">✕</button></div>
-  <div id="NFB"></div>
-</div>
 <div id="HD">
   <div class="hlog">CoreJoint · Visitas</div>
   <span class="hrtag gop" id="h-rtag">GOP</span>
   <span class="hbdg" id="h-badge" style="display:none">0</span>
-  <button class="hlg" id="h-bell" style="margin-left:auto;min-height:36px;min-width:44px;font-size:1rem" onclick="nfToggle()" aria-label="Notificações">🔔</button>
+  <button class="hlg" id="h-bell" style="margin-left:auto;min-height:36px;min-width:44px;font-size:1rem" onclick="abrirDefinicoes()" aria-label="Definições"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg></button>
   <button class="hlg" onclick="doLogout()" style="min-height:36px">Sair</button>
 </div>
 
@@ -236,6 +252,21 @@ body.nova.home{background:#FAF7F2}
   <div id="hm-sheet"><div id="hm-go"></div><div class="hm-h">Resumo</div><div id="hm-stats"></div></div>
 </div>
 <div id="MN">
+<div class="sec" id="s-definicoes">
+  <div class="ps" style="margin-bottom:10px">Conta, notificações e informação da app</div>
+  <div class="hm-blk"><div class="hm-bh">👤 Conta</div><div id="st-conta"></div><button class="btn bs bf" style="margin-top:10px;min-height:48px" onclick="openAlterarPin()">🔑 Alterar código (PIN)</button></div>
+  <div class="hm-blk"><div class="hm-bh">🔔 Notificações</div><div id="NFB"></div></div>
+  <div class="hm-blk"><div class="hm-bh">🎨 Aparência</div><label class="st-row"><span>Modo noturno<br><small>Fundo escuro, mais confortável à noite</small></span><input type="checkbox" id="st-dark" onchange="stDark(this.checked)" class="st-sw"></label></div>
+  <div class="hm-blk"><div class="hm-bh">📘 Ajuda</div>
+    <div class="st-row"><span>Manual de instruções (PDF)<br><small>Em preparação</small></span><span class="st-soon">Em breve</span></div>
+    <div class="st-row"><span>Contactos<br><small>Email de contacto da app</small></span><span class="st-soon" id="st-mail">Em breve</span></div></div>
+  <div class="hm-blk"><div class="hm-bh">ℹ️ Sobre a app</div>
+    <div class="st-row"><span>CoreJoint · Visitas<br><small>Criada por João Martinho e Cristina Gomes</small></span></div>
+    <div class="st-row"><span>Versão</span><b id="st-ver"></b></div>
+    <div class="st-row"><span>Termos de utilização e privacidade</span><span class="st-soon">Em breve</span></div>
+    <button class="btn bs bf" style="margin-top:10px;min-height:48px" onclick="stAtualizar()">↻ Atualizar a app</button></div>
+</div>
+
 
 
 
@@ -4765,7 +4796,7 @@ async function go(s){
   document.querySelectorAll('.ni').forEach(x=>x.classList.remove('on'));
   const sec=el('s-'+s);if(sec)sec.classList.add('on');
   const ni=document.querySelector('.ni[data-s="'+s+'"]');if(ni)ni.classList.add('on');
-  const fn={organizacao:rOrganizacao,dash:rDash,tarefas:rTarefas,quebras:rQ,trocas:()=>{rT();rF();},avarias:rA,srm:rS,wfm:rWFM,ruturas:rRut,ferias:rFer,historico:rHistorico,operacional:rOperacional,marketing:rMkt,visitas:()=>{},dashboard:rDashboard,alertas:rAlertas,calendario:rCalendario,equipamentos_avarias:rEquipamentosAvarias,mapa_gops:loadMapaGops};
+  const fn={definicoes:rDefinicoes,organizacao:rOrganizacao,dash:rDash,tarefas:rTarefas,quebras:rQ,trocas:()=>{rT();rF();},avarias:rA,srm:rS,wfm:rWFM,ruturas:rRut,ferias:rFer,historico:rHistorico,operacional:rOperacional,marketing:rMkt,visitas:()=>{},dashboard:rDashboard,alertas:rAlertas,calendario:rCalendario,equipamentos_avarias:rEquipamentosAvarias,mapa_gops:loadMapaGops};
   try{ novaUI(s); if(s==='equipamentos_avarias'&&CU&&CU.role==='crop') novaEqVisto(); }catch(e){}
   if(fn[s])await fn[s]();
 }
@@ -9350,7 +9381,7 @@ function novaUI(s){
   window._bkT=window._bkNext||null; window._bkNext=null; window._bkFn=null;
   document.body.classList.toggle('home',home);
   el('BK').style.display=home?'none':'flex';
-  if(!home){ const ni=document.querySelector('.ni[data-s="'+s+'"]'); el('bk-t').textContent=ni?novaLabel(ni):''; }
+  if(!home){ const ni=document.querySelector('.ni[data-s="'+s+'"]'); el('bk-t').textContent=s==='definicoes'?'Definições':(ni?novaLabel(ni):''); }
   else novaHome();
   window.scrollTo(0,0);
 }
@@ -9482,6 +9513,21 @@ const NF_VAPID='BG5ubrTh2xTqE9pQjSyjniYz2eNBmhBGYjK_b_QDidDBCOYQ3IRUCqFzeuNKWTZ2
 const NF_ADMINS=[];
 function nfQuem(){ if(!CU) return null; if(CU.role==='crop') return CU.region==='norte'?'crop_norte':'crop'; return CU.gopId; }
 function nfPerfil(){ if(!CU) return null; if(CU.role==='crop') return 'crop'; return NF_ADMINS.indexOf(CU.gopId)>=0?'admin':'gop'; }
+
+const APP_VERSAO='v45';
+const CONTACTO_EMAIL='';
+function abrirDefinicoes(){ const cur=document.querySelector('.sec.on'); let back=cur?cur.id.replace(/^s-/,''):'home'; if(back==='definicoes') back='home'; goSub('definicoes',back); }
+function nfToggle(){ abrirDefinicoes(); }
+function rDefinicoes(){
+  const nome=CU?(CU.role==='crop'?('CROP '+(CU.region==='norte'?'Norte':'Sul')):(GOP_NAMES[CU.gopId]||'')):'';
+  el('st-conta').innerHTML='<div class="st-row"><span>Perfil<br><small>'+esc(CU&&CU.role==='crop'?'Coordenação regional':'GOP')+'</small></span><b>'+esc(nome)+'</b></div>';
+  el('st-dark').checked=document.body.classList.contains('dark'); el('st-ver').textContent=APP_VERSAO;
+  const m=el('st-mail'); if(CONTACTO_EMAIL){ m.className=''; m.innerHTML='<a href="mailto:'+CONTACTO_EMAIL+'" style="color:var(--ac);font-weight:700">'+CONTACTO_EMAIL+'</a>'; }
+  nfRender();
+}
+function stDark(on){ document.body.classList.toggle('dark',!!on); try{localStorage.setItem('cj_dark',on?'1':'0');}catch(e){} }
+try{ if(localStorage.getItem('cj_dark')==='1') document.body.classList.add('dark'); }catch(e){}
+async function stAtualizar(){ try{ const rs=await navigator.serviceWorker.getRegistrations(); for(const r of rs) await r.update(); if(window.caches){ const ks=await caches.keys(); for(const k of ks) await caches.delete(k);} }catch(e){} location.reload(); }
 function nfB64(b){ const p='='.repeat((4-b.length%4)%4); const r=atob((b+p).replace(/-/g,'+').replace(/_/g,'/')); return Uint8Array.from([...r].map(c=>c.charCodeAt(0))); }
 function nfAb(buf){ return btoa(String.fromCharCode(...new Uint8Array(buf))); }
 async function nfRpc(fn,args){ const r=await fetch(SB+'/rest/v1/rpc/'+fn,{method:'POST',headers:{apikey:SK,Authorization:'Bearer '+SK,'Content-Type':'application/json'},body:JSON.stringify(args)}); if(!r.ok) throw new Error(fn+' '+r.status); const t=await r.text(); return t?JSON.parse(t):null; }
