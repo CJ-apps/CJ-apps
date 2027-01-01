@@ -110,6 +110,12 @@ body.dark #hm-hero{background:linear-gradient(180deg,#8c431f 0%,#a85a2c 40%,#4a2
 body.dark .card,body.dark .sc,body.dark .ic{background:var(--sf)}
 body.dark #MN .bs,body.dark #LS .btn.bs{background:linear-gradient(180deg,#3a3026,#2f261d)!important;color:var(--tx)!important;box-shadow:0 4px 0 #120e0a!important;border-color:var(--br)}
 body.dark .dc-chip.on{color:#fff}
+
+.lgl-c{display:flex;gap:12px;align-items:flex-start;padding:10px 4px;font-size:.88rem;line-height:1.35}
+.lgl-c input{width:24px;height:24px;flex:none;accent-color:#b5572a;margin-top:1px}
+#LGL h3{font-family:'Syne',sans-serif;font-size:1rem;color:var(--ac);margin:16px 0 6px}#LGL h3:first-child{margin-top:0}
+#LGL p{margin:0 0 8px}
+#lgl-ok[disabled]{opacity:.4;box-shadow:none}
 #s-home{background:#FAF7F2}
 body.nova #MN .card{border-radius:18px;box-shadow:0 4px 0 #e0d2bb,0 8px 14px rgba(90,60,30,.12)}
 body.nova #MN .sec.on>div[style*='border-radius'],body.nova #MN .sec.on>div>div[style*='border-radius']{box-shadow:0 4px 0 #e0d2bb,0 8px 14px rgba(90,60,30,.12)}
@@ -227,6 +233,19 @@ body.nova.home{background:#FAF7F2}
   </div>
 </div>
 
+<div id="LGL" style="display:none;position:fixed;inset:0;z-index:9000;background:var(--bg);flex-direction:column">
+  <div style="background:#b5572a;color:#fff;padding:18px 18px 16px;font-family:'Syne',sans-serif;font-weight:800;font-size:1.15rem" id="lgl-h">Privacidade e termos de utilização</div>
+  <div id="lgl-txt" style="flex:1;overflow-y:auto;padding:16px 18px;font-size:.9rem;line-height:1.55;-webkit-overflow-scrolling:touch"></div>
+  <div id="lgl-ft" style="padding:12px 16px 18px;border-top:1px solid var(--br);background:var(--sf)">
+    <div id="lgl-hint" style="font-size:.78rem;color:var(--t2);text-align:center;margin-bottom:8px">⬇ Desliza até ao fim do texto para poderes continuar</div>
+    <div id="lgl-chk">
+      <label class="lgl-c"><input type="checkbox" id="lgl-c1" disabled onchange="legalChk()"><span>Li e tomei conhecimento da Política de Privacidade e do tratamento dos meus dados pessoais.</span></label>
+      <label class="lgl-c"><input type="checkbox" id="lgl-c2" disabled onchange="legalChk()"><span>Aceito os Termos de Utilização da app.</span></label>
+      <button class="btn bp bf" id="lgl-ok" style="min-height:56px;font-size:1.05rem;margin-top:8px" disabled onclick="legalOk()">Continuar</button>
+    </div>
+    <button class="btn bp bf" id="lgl-close" style="min-height:56px;font-size:1.05rem;display:none" onclick="legalFechar()">Fechar</button>
+  </div>
+</div>
 <div id="HD">
   <div class="hlog">CoreJoint · Visitas</div>
   <span class="hrtag gop" id="h-rtag">GOP</span>
@@ -263,7 +282,7 @@ body.nova.home{background:#FAF7F2}
   <div class="hm-blk"><div class="hm-bh">ℹ️ Sobre a app</div>
     <div class="st-row"><span>CoreJoint · Visitas<br><small>Criada por João Martinho e Cristina Gomes</small></span></div>
     <div class="st-row"><span>Versão</span><b id="st-ver"></b></div>
-    <div class="st-row"><span>Termos de utilização e privacidade</span><span class="st-soon">Em breve</span></div>
+    <div class="st-row"><span>Privacidade e termos de utilização</span><span id="st-legal" class="st-soon">Em breve</span></div>
     <button class="btn bs bf" style="margin-top:10px;min-height:48px" onclick="stAtualizar()">↻ Atualizar a app</button></div>
 </div>
 
@@ -1429,6 +1448,7 @@ body.nova.home{background:#FAF7F2}
   <div id="org-ajuda" style="display:none" class="al al-i">Toca numa loja para a escolher e depois toca no GOP de destino. Quando acabares, toca em Guardar.</div>
   <style>#org-grid{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 14px;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}.oc{flex:0 0 min(80vw,280px);scroll-snap-align:start;border:2px solid var(--br);border-radius:16px;padding:14px;box-shadow:0 2px 10px rgba(43,33,24,.06)}@media(min-width:900px){#org-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));overflow:visible}.oc{flex:none}}</style>
   <div id="org-grid"></div>
+  <div id="org-rut"></div>
 </div>
 
 <div class="sec" id="s-historico">
@@ -1981,6 +2001,7 @@ async function doLogin(){
   safeShow('n-alertas', CU&&CU.role==='crop'?'inline-flex':'none');
   renderStoreGrids();
   await go('home');
+  try{ await legalVerifica(); }catch(e){}
   loadProcDossiers();
   if(CU && CU.role==='crop') loadAlertasSistemicos();
   loadCalDashHoje();
@@ -5683,6 +5704,7 @@ async function rVRut(){
   try{ d=await dbAll('cj_ruturas','estado=eq.validado')||[]; }catch(e){}
   // Always use default if DB empty or fails
   if(!d||d.length===0) d=defaultRuturas();
+  d.forEach(r=>{ RUT_LABELS[r.id]=r.item; });
   const items=d.filter(r=>r.loja==='rede'||r.loja===vStore);
   const bycat={};items.forEach(r=>{if(!bycat[r.cat])bycat[r.cat]=[];bycat[r.cat].push(r);});
   const h=Object.entries(bycat).map(([cat,its])=>`<div class="rsec"><div class="rcat">${cat}</div>${its.map(r=>{const k=r.id,st=vRut[k]||'none';const rutNota=vRutNotas[k]||'';const rutObs=vRutObs[k]||'';
@@ -9282,7 +9304,52 @@ async function _orgRpc(fn,args){
   catch(e){ return {ok:false,erro:'Sem ligação — tenta outra vez'}; }
   finally{ uload(); }
 }
+
+// ── Editor da lista de ruturas (montra) — só CROP, dentro da Organização ──
+let _rutEd={itens:null,aberto:false,conf:null};
+async function rutEdCarregar(){
+  let d=[]; try{ d=await dbAll('cj_ruturas','loja=eq.rede&estado=eq.validado&limit=1000')||[]; }catch(e){}
+  if(!d.length){
+    let todas=[]; try{ todas=await dbAll('cj_ruturas')||[]; }catch(e){}
+    if(!todas.length){ try{ await dbIns('cj_ruturas',defaultRuturas()); d=defaultRuturas(); }catch(e){ d=defaultRuturas(); } }
+  }
+  d.sort((a,b)=>String(a.cat).localeCompare(String(b.cat))||String(a.item).localeCompare(String(b.item),'pt'));
+  _rutEd.itens=d; d.forEach(r=>{ RUT_LABELS[r.id]=r.item; });
+}
+async function rutEdRender(){
+  const c=el('org-rut'); if(!c) return;
+  if(!CU||CU.role!=='crop'){ c.innerHTML=''; return; }
+  if(_rutEd.itens===null){ c.innerHTML='<div class="hm-blk"><div class="hm-bh">📋 Lista de ruturas (montra)</div><div class="hm-ok">A carregar…</div></div>'; await rutEdCarregar(); }
+  const it=_rutEd.itens;
+  let h='<div class="hm-blk"><div class="hm-bh">📋 Lista de ruturas (montra)<span style="margin-left:auto;font-size:.8rem;color:var(--t2)">'+it.length+' artigos</span></div>';
+  h+='<div class="hm-ok" style="margin-bottom:10px">Os artigos da montra que os GOPs verificam em cada visita. As alterações valem logo para as próximas visitas.</div>';
+  if(!_rutEd.aberto){ h+='<button class="btn bs bf" style="min-height:48px" onclick="rutEdAbrir(true)">✏️ Editar lista</button></div>'; c.innerHTML=h; return; }
+  h+='<div style="display:flex;gap:8px;margin-bottom:12px"><input id="rut-novo" placeholder="Novo artigo" style="flex:1;padding:12px;border:1px solid var(--br);border-radius:12px;font-family:inherit;font-size:.95rem;background:var(--sf);color:var(--tx)" onkeydown="if(event.key===\'Enter\')rutEdAdd()"><button class="btn bp" style="min-height:48px;padding:0 18px" onclick="rutEdAdd()">Adicionar</button></div>';
+  h+=it.map(r=>{ const conf=_rutEd.conf===r.id; return '<div class="hm-row" style="gap:8px"><input value="'+esc(r.item)+'" onchange="rutEdRen(\''+r.id+'\',this.value)" style="flex:1;min-width:0;padding:10px;border:1px solid var(--br);border-radius:10px;font-family:inherit;font-size:.88rem;background:var(--sf);color:var(--tx)">'+(conf?'<button class="btn bd" style="min-height:40px;padding:0 12px" onclick="rutEdDel(\''+r.id+'\')">Remover?</button>':'<button class="btn bs" style="min-height:40px;min-width:44px" aria-label="Remover" onclick="rutEdConf(\''+r.id+'\')">✕</button>')+'</div>'; }).join('');
+  h+='<button class="btn bp bf" style="min-height:52px;margin-top:12px" onclick="rutEdAbrir(false)">Concluir</button></div>';
+  c.innerHTML=h;
+}
+function rutEdAbrir(v){ _rutEd.aberto=v; _rutEd.conf=null; rutEdRender(); }
+function rutEdConf(id){ _rutEd.conf=id; rutEdRender(); setTimeout(()=>{ if(_rutEd.conf===id){ _rutEd.conf=null; rutEdRender(); } },4000); }
+async function rutEdAdd(){
+  const i=el('rut-novo'); const nome=(i.value||'').trim(); if(!nome){ toast('Escreve o nome do artigo.','w'); return; }
+  if(_rutEd.itens.some(r=>r.item.toLowerCase()===nome.toLowerCase())){ toast('Esse artigo já existe.','w'); return; }
+  const id=nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_')+'_'+Date.now();
+  const r={id,item:nome,cat:'Roturas Bagga',loja:'rede',obs:'',estado:'validado',log:'Adicionado por '+who(),atualizado_em:now(),criado_por:who()};
+  try{ await dbIns('cj_ruturas',[r]); _rutEd.itens.push(r); RUT_LABELS[id]=nome; toast('Artigo adicionado ✓','ok'); }catch(e){ toast('Não foi possível guardar.','e'); }
+  rutEdRender();
+}
+async function rutEdRen(id,nome){
+  nome=(nome||'').trim(); const r=_rutEd.itens.find(x=>x.id===id); if(!r||!nome||nome===r.item){ rutEdRender(); return; }
+  try{ await dbUpd('cj_ruturas',id,{item:nome,log:'Renomeado por '+who(),atualizado_em:now()}); r.item=nome; RUT_LABELS[id]=nome; toast('Guardado ✓','ok'); }catch(e){ toast('Não foi possível guardar.','e'); }
+  rutEdRender();
+}
+async function rutEdDel(id){
+  try{ await dbDel('cj_ruturas',id); _rutEd.itens=_rutEd.itens.filter(x=>x.id!==id); toast('Artigo removido','ok'); }catch(e){ toast('Não foi possível remover.','e'); }
+  _rutEd.conf=null; rutEdRender();
+}
 function _orgRender(){
+  try{ rutEdRender(); }catch(e){}
   const gops=gopsDeRegiao(cropRegion());
   const alt=_orgAlteradas();
   el('org-sub').textContent='Região '+(cropRegion()==='norte'?'Norte':'Sul')+' · '+Object.keys(_org.mapa).length+' lojas · '+gops.length+' GOPs';
@@ -9514,7 +9581,38 @@ const NF_ADMINS=[];
 function nfQuem(){ if(!CU) return null; if(CU.role==='crop') return CU.region==='norte'?'crop_norte':'crop'; return CU.gopId; }
 function nfPerfil(){ if(!CU) return null; if(CU.role==='crop') return 'crop'; return NF_ADMINS.indexOf(CU.gopId)>=0?'admin':'gop'; }
 
-const APP_VERSAO='v45';
+
+// ── Privacidade e termos (ecrã de aceitação) ─────────────────────────────
+// Ligar só quando o texto final estiver validado pelo advogado: LEGAL_ATIVO=true.
+// Se o texto mudar, aumentar LEGAL_VERSAO para todos voltarem a aceitar.
+let LEGAL_ATIVO=false;
+const LEGAL_VERSAO='1';
+const LEGAL_TEXTO='<h3>1. Quem trata os dados</h3><p>[A preencher após validação jurídica]</p><h3>2. Que dados recolhemos e para quê</h3><p>[A preencher após validação jurídica]</p><h3>3. Durante quanto tempo guardamos</h3><p>[A preencher após validação jurídica]</p><h3>4. Quem tem acesso</h3><p>[A preencher após validação jurídica]</p><h3>5. Os seus direitos</h3><p>[A preencher após validação jurídica]</p><h3>6. Termos de utilização</h3><p>[A preencher após validação jurídica]</p>';
+let _lglLeitura=false;
+async function legalVerifica(){
+  if(!LEGAL_ATIVO||!CU) return;
+  let v=null; try{ v=await nfRpc('cj_aceite_ler',{p_quem:nfQuem()}); }catch(e){ v=null; }
+  if(v===LEGAL_VERSAO) return;
+  legalAbrir(false);
+}
+function legalAbrir(leitura){
+  _lglLeitura=!!leitura;
+  const o=el('LGL'), t=el('lgl-txt');
+  t.innerHTML=LEGAL_TEXTO; t.scrollTop=0;
+  el('lgl-chk').style.display=leitura?'none':'block'; el('lgl-close').style.display=leitura?'block':'none'; el('lgl-hint').style.display=leitura?'none':'block';
+  ['lgl-c1','lgl-c2'].forEach(i=>{ const c=el(i); c.checked=false; c.disabled=true; }); el('lgl-ok').disabled=true;
+  o.style.display='flex';
+  t.onscroll=legalScroll; setTimeout(legalScroll,60);
+}
+function legalScroll(){ const t=el('lgl-txt'); if(_lglLeitura) return; if(t.scrollTop+t.clientHeight>=t.scrollHeight-12){ ['lgl-c1','lgl-c2'].forEach(i=>el(i).disabled=false); el('lgl-hint').textContent='✓ Chegaste ao fim. Marca as duas caixas para continuar.'; } }
+function legalChk(){ el('lgl-ok').disabled=!(el('lgl-c1').checked&&el('lgl-c2').checked); }
+async function legalOk(){
+  const b=el('lgl-ok'); b.disabled=true;
+  try{ await nfRpc('cj_aceite_registar',{p_quem:nfQuem(),p_versao:LEGAL_VERSAO,p_ua:navigator.userAgent}); el('LGL').style.display='none'; }
+  catch(e){ toast('Não foi possível guardar. Verifica a ligação e tenta outra vez.','e'); b.disabled=false; }
+}
+function legalFechar(){ el('LGL').style.display='none'; }
+const APP_VERSAO='v46';
 const CONTACTO_EMAIL='';
 function abrirDefinicoes(){ const cur=document.querySelector('.sec.on'); let back=cur?cur.id.replace(/^s-/,''):'home'; if(back==='definicoes') back='home'; goSub('definicoes',back); }
 function nfToggle(){ abrirDefinicoes(); }
@@ -9523,6 +9621,7 @@ function rDefinicoes(){
   el('st-conta').innerHTML='<div class="st-row"><span>Perfil<br><small>'+esc(CU&&CU.role==='crop'?'Coordenação regional':'GOP')+'</small></span><b>'+esc(nome)+'</b></div>';
   el('st-dark').checked=document.body.classList.contains('dark'); el('st-ver').textContent=APP_VERSAO;
   const m=el('st-mail'); if(CONTACTO_EMAIL){ m.className=''; m.innerHTML='<a href="mailto:'+CONTACTO_EMAIL+'" style="color:var(--ac);font-weight:700">'+CONTACTO_EMAIL+'</a>'; }
+  const lg=el('st-legal'); if(LEGAL_ATIVO){ lg.className=''; lg.innerHTML='<button class="btn bs" style="min-height:40px;padding:0 16px" onclick="legalAbrir(true)">Ler</button>'; }
   nfRender();
 }
 function stDark(on){ document.body.classList.toggle('dark',!!on); try{localStorage.setItem('cj_dark',on?'1':'0');}catch(e){} }
