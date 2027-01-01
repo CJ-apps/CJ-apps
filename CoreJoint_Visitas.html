@@ -946,7 +946,7 @@ body.nova.home{background:#FAF7F2}
           <!-- REGISTOS HACCP -->
           <div style="margin-bottom:10px;padding:11px;background:var(--bg2);border-radius:var(--rb)">
             <div style="font-size:.71rem;font-weight:700;color:var(--t2);text-transform:uppercase;letter-spacing:.5px;margin-bottom:8px">📋 Registos HACCP</div>
-            <div style="display:flex;flex-direction:column;gap:5px">
+            <div id="hac-lista" style="display:flex;flex-direction:column;gap:5px">
               <div class="cli" style="padding:7px 10px"><div style="flex:1;font-size:.82rem;font-weight:600">REG 3</div><button class="ck" onclick="setHaccp('reg_3',true)" id="hck-ok-reg_3">✓</button><button class="ck" onclick="setHaccp('reg_3',false)" id="hck-fail-reg_3">✗</button></div>
               <div class="cli" style="padding:7px 10px"><div style="flex:1;font-size:.82rem;font-weight:600">REG 4</div><button class="ck" onclick="setHaccp('reg_4',true)" id="hck-ok-reg_4">✓</button><button class="ck" onclick="setHaccp('reg_4',false)" id="hck-fail-reg_4">✗</button></div>
               <div class="cli" style="padding:7px 10px"><div style="flex:1;font-size:.82rem;font-weight:600">REG 8</div><button class="ck" onclick="setHaccp('reg_8',true)" id="hck-ok-reg_8">✓</button><button class="ck" onclick="setHaccp('reg_8',false)" id="hck-fail-reg_8">✗</button></div>
@@ -1449,6 +1449,7 @@ body.nova.home{background:#FAF7F2}
   <style>#org-grid{display:flex;gap:14px;overflow-x:auto;padding:6px 2px 14px;-webkit-overflow-scrolling:touch;scroll-snap-type:x proximity}.oc{flex:0 0 min(80vw,280px);scroll-snap-align:start;border:2px solid var(--br);border-radius:16px;padding:14px;box-shadow:0 2px 10px rgba(43,33,24,.06)}@media(min-width:900px){#org-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(290px,1fr));overflow:visible}.oc{flex:none}}</style>
   <div id="org-grid"></div>
   <div id="org-rut"></div>
+  <div id="org-hac"></div>
 </div>
 
 <div class="sec" id="s-historico">
@@ -5720,7 +5721,33 @@ function rutRow(id,item){
     '<button class="ck" id="rut-fail-'+e+'" onclick="togRut(this,\''+e+'\',\'fail\')">✗</button>'+
     '<button class="ck" id="rut-na-'+e+'" onclick="togRut(this,\''+e+'\',\'na\')" style="font-size:.62rem;font-weight:700">N/A</button></div>';
 }
+// ── Registos HACCP: lista vinda da base de dados (editada pela CROP) ──
+let _hacBase=null, HACCP_LISTA=[];
+function hacBase(){
+  if(_hacBase) return _hacBase;
+  const c=document.getElementById('hac-lista'); if(!c) return [];
+  _hacBase=[...c.querySelectorAll('[id^="hck-ok-"]')].map(b=>({id:b.id.slice(7),label:b.parentElement.firstElementChild.textContent.trim()}));
+  HACCP_LISTA=_hacBase.slice(); return _hacBase;
+}
+document.addEventListener('DOMContentLoaded',()=>{ try{ hacBase(); }catch(e){} });
+function hacRow(id,item){
+  const e=String(id).replace(/'/g,''); 
+  return '<div class="cli" style="padding:7px 10px"><div style="flex:1;font-size:.82rem;font-weight:600">'+escH(item)+'</div><button class="ck" onclick="setHaccp(\''+e+'\',true)" id="hck-ok-'+e+'">✓</button><button class="ck" onclick="setHaccp(\''+e+'\',false)" id="hck-fail-'+e+'">✗</button></div>';
+}
+async function rHac(){
+  hacBase();
+  const d=await sbSilent('GET','cj_haccp_regs',null,'estado=eq.validado&order=created_at.asc&limit=500');
+  const c=document.getElementById('hac-lista'); if(!c||!d||!d.length) return;
+  c.innerHTML=d.map(r=>hacRow(r.id,r.item)).join('');
+  HACCP_LISTA=d.map(r=>({id:r.id,label:r.item}));
+  d.forEach(r=>{ HACCP_LABELS_MAP[r.id]=r.item; });
+  Object.keys(vHaccp).forEach(id2=>{
+    if(vHaccp[id2]===true){ const b=document.getElementById('hck-ok-'+id2); if(b) b.classList.add('ok'); }
+    if(vHaccp[id2]===false){ const b=document.getElementById('hck-fail-'+id2); if(b) b.classList.add('fail'); }
+  });
+}
 async function rVRut(){
+  try{ await rHac(); }catch(e){}
   rutBase();
   const d=await rutLerDB();
   const c=document.getElementById('rut-lista');
@@ -6406,13 +6433,7 @@ async function genRel(){
   const allChkItems = CHK_ITEM_LABELS;
 
   // Build HACCP table HTML
-  const HACCP_ITEMS_RPT = [
-    {id:'reg_3',label:'REG 3'},{id:'reg_4',label:'REG 4'},{id:'reg_8',label:'REG 8'},
-    {id:'reg_9',label:'REG 9'},{id:'reg_10',label:'REG 10'},{id:'reg_13',label:'REG 13'},{id:'reg_14',label:'REG 14'},
-    {id:'reg_21',label:'Checklist 21'},{id:'reg_141',label:'REG 141'},
-    {id:'dlus',label:'DLUS'},{id:'iogurte',label:'Iogurte'},
-    {id:'laranjas',label:'Laranjas'},{id:'manteiga',label:'Manteiga'}
-  ];
+  const HACCP_ITEMS_RPT = (HACCP_LISTA.length?HACCP_LISTA:hacBase()).map(h=>({id:h.id,label:h.label}));
   const haccpTableHtml = '<table class="rep-table" style="margin:8px 0">'+
     '<tr style="background:none;border-bottom:1px solid #e8ddc9"><td class="lbl" style="font-weight:600">Registo</td><td class="lbl" style="font-weight:600;text-align:center">Estado</td></tr>'+
     HACCP_ITEMS_RPT.map(h=>{
@@ -9363,8 +9384,56 @@ async function rutEdDel(id){
   const okD=await dbDel('cj_ruturas',id); if(okD){ _rutEd.itens=_rutEd.itens.filter(x=>x.id!==id); toast('Artigo removido','ok'); }else toast('Não foi possível remover.','e');
   _rutEd.conf=null; rutEdRender();
 }
+
+// ── Editor dos registos HACCP (só CROP) ──
+let _hacEd={itens:null,aberto:false,conf:null};
+async function hacEdCarregar(){
+  let d=await sbSilent('GET','cj_haccp_regs',null,'estado=eq.validado&order=created_at.asc&limit=500')||[];
+  if(!d.length){
+    const todas=await sbSilent('GET','cj_haccp_regs',null,'limit=1')||[]; const base=hacBase();
+    if(!todas.length&&base.length){
+      const t0=Date.now();
+      const rows=base.map((b,i)=>({id:b.id,item:b.label,estado:'validado',criado_por:'Sistema',created_at:new Date(t0+i*1000).toISOString()}));
+      if(await dbIns('cj_haccp_regs',rows)) d=rows;
+    }
+  }
+  _hacEd.itens=d; d.forEach(r=>{ HACCP_LABELS_MAP[r.id]=r.item; });
+}
+async function hacEdRender(){
+  const c=el('org-hac'); if(!c) return;
+  if(!CU||CU.role!=='crop'){ c.innerHTML=''; return; }
+  if(_hacEd.itens===null){ c.innerHTML='<div class="hm-blk"><div class="hm-bh">🧹 Registos HACCP (limpeza)</div><div class="hm-ok">A carregar…</div></div>'; await hacEdCarregar(); }
+  const it=_hacEd.itens;
+  let h='<div class="hm-blk"><div class="hm-bh">🧹 Registos HACCP (limpeza)<span style="margin-left:auto;font-size:.8rem;color:var(--t2)">'+it.length+' registos</span></div>';
+  h+='<div class="hm-ok" style="margin-bottom:10px">Os registos que os GOPs verificam em Limpeza / HACCP. As alterações valem logo para as próximas visitas.</div>';
+  if(!_hacEd.aberto){ h+='<button class="btn bs bf" style="min-height:48px" onclick="hacEdAbrir(true)">✏️ Editar lista</button></div>'; c.innerHTML=h; return; }
+  h+='<div style="display:flex;gap:8px;margin-bottom:12px"><input id="hac-novo" placeholder="Novo registo" style="flex:1;padding:12px;border:1px solid var(--br);border-radius:12px;font-family:inherit;font-size:.95rem;background:var(--sf);color:var(--tx)" onkeydown="if(event.key===\'Enter\')hacEdAdd()"><button class="btn bp" style="min-height:48px;padding:0 18px" onclick="hacEdAdd()">Adicionar</button></div>';
+  h+=it.map(r=>{ const conf=_hacEd.conf===r.id; return '<div class="hm-row" style="gap:8px"><input value="'+esc(r.item)+'" onchange="hacEdRen(\''+r.id+'\',this.value)" style="flex:1;min-width:0;padding:10px;border:1px solid var(--br);border-radius:10px;font-family:inherit;font-size:.88rem;background:var(--sf);color:var(--tx)">'+(conf?'<button class="btn bd" style="min-height:40px;padding:0 12px" onclick="hacEdDel(\''+r.id+'\')">Remover?</button>':'<button class="btn bs" style="min-height:40px;min-width:44px" aria-label="Remover" onclick="hacEdConf(\''+r.id+'\')">✕</button>')+'</div>'; }).join('');
+  h+='<button class="btn bp bf" style="min-height:52px;margin-top:12px" onclick="hacEdAbrir(false)">Concluir</button></div>';
+  c.innerHTML=h;
+}
+function hacEdAbrir(v){ _hacEd.aberto=v; _hacEd.conf=null; hacEdRender(); }
+function hacEdConf(id){ _hacEd.conf=id; hacEdRender(); setTimeout(()=>{ if(_hacEd.conf===id){ _hacEd.conf=null; hacEdRender(); } },4000); }
+async function hacEdAdd(){
+  const i=el('hac-novo'); const nome=(i.value||'').trim(); if(!nome){ toast('Escreve o nome do registo.','w'); return; }
+  if(_hacEd.itens.some(r=>r.item.toLowerCase()===nome.toLowerCase())){ toast('Esse registo já existe.','w'); return; }
+  const id=nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_')+'_'+Date.now();
+  const r={id,item:nome,estado:'validado',criado_por:who()};
+  if(await dbIns('cj_haccp_regs',[r])){ _hacEd.itens.push(r); HACCP_LABELS_MAP[id]=nome; toast('Registo adicionado ✓','ok'); } else toast('Não foi possível guardar.','e');
+  hacEdRender();
+}
+async function hacEdRen(id,nome){
+  nome=(nome||'').trim(); const r=_hacEd.itens.find(x=>x.id===id); if(!r||!nome||nome===r.item){ hacEdRender(); return; }
+  if(await dbUpd('cj_haccp_regs',id,{item:nome})){ r.item=nome; HACCP_LABELS_MAP[id]=nome; toast('Guardado ✓','ok'); } else toast('Não foi possível guardar.','e');
+  hacEdRender();
+}
+async function hacEdDel(id){
+  if(await dbDel('cj_haccp_regs',id)){ _hacEd.itens=_hacEd.itens.filter(x=>x.id!==id); toast('Registo removido','ok'); } else toast('Não foi possível remover.','e');
+  _hacEd.conf=null; hacEdRender();
+}
 function _orgRender(){
   try{ rutEdRender(); }catch(e){}
+  try{ hacEdRender(); }catch(e){}
   const gops=gopsDeRegiao(cropRegion());
   const alt=_orgAlteradas();
   el('org-sub').textContent='Região '+(cropRegion()==='norte'?'Norte':'Sul')+' · '+Object.keys(_org.mapa).length+' lojas · '+gops.length+' GOPs';
@@ -9627,7 +9696,7 @@ async function legalOk(){
   catch(e){ toast('Não foi possível guardar. Verifica a ligação e tenta outra vez.','e'); b.disabled=false; }
 }
 function legalFechar(){ el('LGL').style.display='none'; }
-const APP_VERSAO='v48';
+const APP_VERSAO='v49';
 const CONTACTO_EMAIL='Cj.hub.apps@gmail.com';
 function abrirDefinicoes(){ const cur=document.querySelector('.sec.on'); let back=cur?cur.id.replace(/^s-/,''):'home'; if(back==='definicoes') back='home'; goSub('definicoes',back); }
 function nfToggle(){ abrirDefinicoes(); }
