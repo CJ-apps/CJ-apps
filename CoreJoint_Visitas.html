@@ -791,7 +791,7 @@ body.nova.home{background:#FAF7F2}
           <span style="color:var(--grn);font-weight:700" id="rut-ok-count">✓ 0 disponíveis</span>
           <span style="color:var(--red);font-weight:700" id="rut-fail-count">✗ 0 em rutura</span>
         </div>
-        <div style="max-height:400px;overflow-y:auto;border:1px solid var(--br);border-radius:var(--rb)">
+        <div id="rut-lista" style="max-height:400px;overflow-y:auto;border:1px solid var(--br);border-radius:var(--rb)">
           <div class="cli" style="padding:7px 10px" id="rut-row-bolo_de_maca"><div style="flex:1;font-size:.82rem">Bolo de Maçã</div><button class="ck" id="rut-ok-bolo_de_maca" onclick="togRut(this,'bolo_de_maca','ok')">✓</button><button class="ck" id="rut-fail-bolo_de_maca" onclick="togRut(this,'bolo_de_maca','fail')">✗</button><button class="ck" id="rut-na-bolo_de_maca" onclick="togRut(this,'bolo_de_maca','na')" style="font-size:.62rem;font-weight:700">N/A</button></div>
               <div class="cli" style="padding:7px 10px" id="rut-row-bolo_red_velvet"><div style="flex:1;font-size:.82rem">Bolo Red Velvet</div><button class="ck" id="rut-ok-bolo_red_velvet" onclick="togRut(this,'bolo_red_velvet','ok')">✓</button><button class="ck" id="rut-fail-bolo_red_velvet" onclick="togRut(this,'bolo_red_velvet','fail')">✗</button><button class="ck" id="rut-na-bolo_red_velvet" onclick="togRut(this,'bolo_red_velvet','na')" style="font-size:.62rem;font-weight:700">N/A</button></div>
               <div class="cli" style="padding:7px 10px" id="rut-row-bolo_bolacha"><div style="flex:1;font-size:.82rem">Bolo Bolacha</div><button class="ck" id="rut-ok-bolo_bolacha" onclick="togRut(this,'bolo_bolacha','ok')">✓</button><button class="ck" id="rut-fail-bolo_bolacha" onclick="togRut(this,'bolo_bolacha','fail')">✗</button><button class="ck" id="rut-na-bolo_bolacha" onclick="togRut(this,'bolo_bolacha','na')" style="font-size:.62rem;font-weight:700">N/A</button></div>
@@ -5699,32 +5699,43 @@ function backV(){
   el('v-form').style.display='none';
   vStore=null;
 }
-async function rVRut(){
-  let d=[];
-  try{ d=await dbAll('cj_ruturas','estado=eq.validado')||[]; }catch(e){}
-  // Always use default if DB empty or fails
-  if(!d||d.length===0) d=defaultRuturas();
-  d.forEach(r=>{ RUT_LABELS[r.id]=r.item; });
-  const items=d.filter(r=>r.loja==='rede'||r.loja===vStore);
-  const bycat={};items.forEach(r=>{if(!bycat[r.cat])bycat[r.cat]=[];bycat[r.cat].push(r);});
-  const h=Object.entries(bycat).map(([cat,its])=>`<div class="rsec"><div class="rcat">${cat}</div>${its.map(r=>{const k=r.id,st=vRut[k]||'none';const rutNota=vRutNotas[k]||'';const rutObs=vRutObs[k]||'';
-        return`<div class="cli" style="flex-direction:column;align-items:stretch;gap:4px"><div style="display:flex;align-items:center;gap:6px"><div style="flex:1;font-size:.81rem">${r.item}</div><button class="ck ${st==='ok'?'ok':''}" onclick="togR(this,'${k}','ok')">✓</button><button class="ck ${st==='fail'?'fail':''}" onclick="togR(this,'${k}','fail')">✗</button></div>${st==='fail'?`<div style="display:flex;gap:6px;margin-top:2px"><input type="number" class="fc" placeholder="Stock errado" value="${rutNota}" onchange="vRutNotas['${k}']=this.value" style="flex:1;margin:0;font-size:.75rem"><input type="number" class="fc" placeholder="Stock ajustado" value="${rutObs}" onchange="vRutObs['${k}']=this.value" style="flex:1;margin:0;font-size:.75rem"></div>`:''}`;}).join('')}</div>`).join('');
-  const failCount=Object.values(vRut).filter(v=>v==='fail').length;
-  const okCount=Object.values(vRut).filter(v=>v==='ok').length;
-  const total=items.length;
-  const summary=total>0?`<div style="display:flex;gap:10px;margin-bottom:10px;font-size:.8rem;flex-wrap:wrap">
-    <span style="color:var(--grn);font-weight:600">✓ ${okCount} disponíveis</span>
-    <span style="color:var(--red);font-weight:600">✗ ${failCount} em rutura</span>
-    <span style="color:var(--t2)">${total-okCount-failCount} por verificar</span>
-  </div>`:'';
-  el('v-rut').innerHTML=
-    '<div id="rut-counter" style="font-size:.82rem;margin-bottom:10px;padding:8px 12px;background:var(--sf2);border-radius:var(--rb);display:flex;gap:14px;flex-wrap:wrap">'+
-    '<span style="color:var(--grn);font-weight:700">✓ 0 disponíveis</span> '+
-    '<span style="color:var(--red);font-weight:700">✗ 0 em rutura</span>'+
-    '</div>'+
-    summary+(h||'<div style="color:var(--t2);font-size:.8rem">Sem ruturas. Adicione em 📦 Ruturas primeiro.</div>');
+// Lista base (a que vem escrita no HTML), guardada antes de qualquer alteração
+let _rutBase=null;
+function rutBase(){
+  if(_rutBase) return _rutBase;
+  const c=document.getElementById('rut-lista'); if(!c) return [];
+  _rutBase=[...c.querySelectorAll('[id^="rut-row-"]')].map(r=>({id:r.id.slice(8),item:r.firstElementChild.textContent.trim()}));
+  return _rutBase;
 }
-
+document.addEventListener('DOMContentLoaded',()=>{ try{ rutBase(); }catch(e){} });
+// Lê a lista de ruturas da base de dados (é o CROP que a edita na Organização)
+async function rutLerDB(){
+  let d=null; try{ d=await sbSilent('GET','cj_ruturas',null,'estado=eq.validado&order=created_at.asc&limit=1000'); }catch(e){}
+  return d;
+}
+function rutRow(id,item){
+  const e=String(id).replace(/'/g,''); const n=escH(item);
+  return '<div class="cli" style="padding:7px 10px" id="rut-row-'+e+'"><div style="flex:1;font-size:.82rem">'+n+'</div>'+
+    '<button class="ck" id="rut-ok-'+e+'" onclick="togRut(this,\''+e+'\',\'ok\')">✓</button>'+
+    '<button class="ck" id="rut-fail-'+e+'" onclick="togRut(this,\''+e+'\',\'fail\')">✗</button>'+
+    '<button class="ck" id="rut-na-'+e+'" onclick="togRut(this,\''+e+'\',\'na\')" style="font-size:.62rem;font-weight:700">N/A</button></div>';
+}
+async function rVRut(){
+  rutBase();
+  const d=await rutLerDB();
+  const c=document.getElementById('rut-lista');
+  if(!c||!d||!d.length) return; // sem lista na base de dados: fica a lista base do HTML
+  const items=d.filter(r=>r.loja==='rede'||r.loja===vStore);
+  items.forEach(r=>{ RUT_LABELS[r.id]=r.item; });
+  c.innerHTML=items.map(r=>rutRow(r.id,r.item)).join('');
+  // repor o estado já marcado nesta visita
+  Object.keys(vRut).forEach(id2=>{
+    const st=vRut[id2], row=document.getElementById('rut-row-'+id2); if(!row) return;
+    const b=document.getElementById('rut-'+st+'-'+id2); if(b) b.classList.add(st);
+    row.style.background=st==='ok'?'#eef3ea':st==='fail'?'#fbeeec':'var(--sf2)';
+  });
+  updateRutCounter();
+}
 function updateRutCounter(){
   const okCount=Object.values(vRut).filter(v=>v==='ok').length;
   const failCount=Object.values(vRut).filter(v=>v==='fail').length;
@@ -9308,12 +9319,16 @@ async function _orgRpc(fn,args){
 // ── Editor da lista de ruturas (montra) — só CROP, dentro da Organização ──
 let _rutEd={itens:null,aberto:false,conf:null};
 async function rutEdCarregar(){
-  let d=[]; try{ d=await dbAll('cj_ruturas','loja=eq.rede&estado=eq.validado&limit=1000')||[]; }catch(e){}
+  let d=await sbSilent('GET','cj_ruturas',null,'loja=eq.rede&estado=eq.validado&order=created_at.asc&limit=1000')||[];
   if(!d.length){
-    let todas=[]; try{ todas=await dbAll('cj_ruturas')||[]; }catch(e){}
-    if(!todas.length){ try{ await dbIns('cj_ruturas',defaultRuturas()); d=defaultRuturas(); }catch(e){ d=defaultRuturas(); } }
+    const todas=await sbSilent('GET','cj_ruturas',null,'limit=1')||[];
+    const base=rutBase();
+    if(!todas.length&&base.length){
+      const t0=Date.now();
+      const rows=base.map((b,i)=>({id:b.id,item:b.item,cat:'Roturas Bagga',loja:'rede',obs:'',estado:'validado',log:'Lista base',atualizado_em:now(),criado_por:'Sistema',created_at:new Date(t0+i*1000).toISOString()}));
+      const ok=await dbIns('cj_ruturas',rows); if(ok) d=rows;
+    }
   }
-  d.sort((a,b)=>String(a.cat).localeCompare(String(b.cat))||String(a.item).localeCompare(String(b.item),'pt'));
   _rutEd.itens=d; d.forEach(r=>{ RUT_LABELS[r.id]=r.item; });
 }
 async function rutEdRender(){
@@ -9336,16 +9351,16 @@ async function rutEdAdd(){
   if(_rutEd.itens.some(r=>r.item.toLowerCase()===nome.toLowerCase())){ toast('Esse artigo já existe.','w'); return; }
   const id=nome.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_')+'_'+Date.now();
   const r={id,item:nome,cat:'Roturas Bagga',loja:'rede',obs:'',estado:'validado',log:'Adicionado por '+who(),atualizado_em:now(),criado_por:who()};
-  try{ await dbIns('cj_ruturas',[r]); _rutEd.itens.push(r); RUT_LABELS[id]=nome; toast('Artigo adicionado ✓','ok'); }catch(e){ toast('Não foi possível guardar.','e'); }
+  const okI=await dbIns('cj_ruturas',[r]); if(okI){ _rutEd.itens.push(r); RUT_LABELS[id]=nome; i.value=''; toast('Artigo adicionado ✓','ok'); }else toast('Não foi possível guardar.','e');
   rutEdRender();
 }
 async function rutEdRen(id,nome){
   nome=(nome||'').trim(); const r=_rutEd.itens.find(x=>x.id===id); if(!r||!nome||nome===r.item){ rutEdRender(); return; }
-  try{ await dbUpd('cj_ruturas',id,{item:nome,log:'Renomeado por '+who(),atualizado_em:now()}); r.item=nome; RUT_LABELS[id]=nome; toast('Guardado ✓','ok'); }catch(e){ toast('Não foi possível guardar.','e'); }
+  const okU=await dbUpd('cj_ruturas',id,{item:nome,log:'Renomeado por '+who(),atualizado_em:now()}); if(okU){ r.item=nome; RUT_LABELS[id]=nome; toast('Guardado ✓','ok'); }else toast('Não foi possível guardar.','e');
   rutEdRender();
 }
 async function rutEdDel(id){
-  try{ await dbDel('cj_ruturas',id); _rutEd.itens=_rutEd.itens.filter(x=>x.id!==id); toast('Artigo removido','ok'); }catch(e){ toast('Não foi possível remover.','e'); }
+  const okD=await dbDel('cj_ruturas',id); if(okD){ _rutEd.itens=_rutEd.itens.filter(x=>x.id!==id); toast('Artigo removido','ok'); }else toast('Não foi possível remover.','e');
   _rutEd.conf=null; rutEdRender();
 }
 function _orgRender(){
@@ -9612,7 +9627,7 @@ async function legalOk(){
   catch(e){ toast('Não foi possível guardar. Verifica a ligação e tenta outra vez.','e'); b.disabled=false; }
 }
 function legalFechar(){ el('LGL').style.display='none'; }
-const APP_VERSAO='v47';
+const APP_VERSAO='v48';
 const CONTACTO_EMAIL='Cj.hub.apps@gmail.com';
 function abrirDefinicoes(){ const cur=document.querySelector('.sec.on'); let back=cur?cur.id.replace(/^s-/,''):'home'; if(back==='definicoes') back='home'; goSub('definicoes',back); }
 function nfToggle(){ abrirDefinicoes(); }
